@@ -152,7 +152,7 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
         else foods.removeFavorite(userId, foodId)
     }
 
-    companion object { const val SEED_VERSION = 2 }
+    companion object { const val SEED_VERSION = 3 }
 
     private fun OffProduct.toEntity(fallbackCode: String? = null): FoodEntity? {
         val name = displayName ?: return null
