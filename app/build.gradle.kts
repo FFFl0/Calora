@@ -57,6 +57,11 @@ android {
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 it.systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
                 it.maxHeapSize = "3g"
+                // Optional: -ProboDepsDir=/path with pre-downloaded android-all jars (offline CI).
+                (project.findProperty("roboDepsDir") as String?)?.let { dir ->
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", dir)
+                }
             }
         }
     }
