@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -289,16 +290,26 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
 }
 
 /**
- * Composition of a ready-made dish, scaled to the chosen portion:
- * each ingredient's share = its batch grams × portion ÷ cooked yield.
+ * Composition of a ready-made dish. By default it lists the whole batch (what you buy and cook);
+ * a toggle rescales it to the portion chosen above: share = batch grams × portion ÷ cooked yield.
  */
 @Composable
 private fun RecipeComposition(r: CatalogRecipe, parts: List<ResolvedIngredient>, portionG: Double) {
     val c = Calora.colors
-    val k = portionG / r.yieldG
-    com.calora.app.ui.components.SectionHead("Состав · на ${Fmt.grams(portionG)} г", index = "01")
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
-        Text("${r.servings} ${Fmt.plural(r.servings, "порция", "порции", "порций")} · выход ${Fmt.grams(r.yieldG)} г · ${r.time}".uppercase(), style = Calora.type.label, color = c.inkMute)
+    var perPortion by rememberSaveable { mutableStateOf(false) }
+    val k = if (perPortion) portionG / r.yieldG else 1.0
+    val servingsText = "${r.servings} ${Fmt.plural(r.servings, "порция", "порции", "порций")}"
+    com.calora.app.ui.components.SectionHead("Состав", index = "01")
+    Text("Готовое блюдо: $servingsText по ${Fmt.grams(r.servingG)} г, всего ${Fmt.grams(r.yieldG)} г · ${r.time}",
+        style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 8.dp))
+    Row(Modifier.padding(top = 12.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Tag("На всё блюдо · $servingsText", selected = !perPortion, onClick = { perPortion = false })
+        Tag("На порцию ${Fmt.grams(portionG)} г", selected = perPortion, onClick = { perPortion = true })
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Text("ПРОДУКТ", style = Calora.type.label, color = c.inkMute, modifier = Modifier.weight(1f))
+        Text("ВЕС", style = Calora.type.label, color = c.inkMute, modifier = Modifier.width(72.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        Text("ККАЛ", style = Calora.type.label, color = c.inkMute, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
     parts.forEach { p ->
         Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -308,7 +319,16 @@ private fun RecipeComposition(r: CatalogRecipe, parts: List<ResolvedIngredient>,
         }
         Hairline()
     }
-    Text("КБЖУ блюда рассчитаны по составу и весу готового блюда (вода при варке учтена).", style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 8.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text("Итого", style = Calora.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
+        Text("${Fmt.grams(parts.sumOf { it.grams } * k)} г", style = Calora.type.bodyStrong, color = c.ink, modifier = Modifier.width(72.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        Text(Fmt.kcal(parts.sumOf { it.total.kcal } * k), style = Calora.type.bodyStrong, color = c.ink, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+    Text(
+        if (perPortion) "Сколько продуктов приходится на вашу порцию. Вес сырых продуктов отличается от веса готового блюда: вода частично выкипает или впитывается."
+        else "Продукты на всю кастрюлю. После приготовления получится ${Fmt.grams(r.yieldG)} г — КБЖУ на 100 г считаются по составу и весу готового блюда.",
+        style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 4.dp),
+    )
     Spacer(Modifier.height(Space.section))
     com.calora.app.ui.components.SectionHead("Как готовить", index = "02")
     r.steps.forEachIndexed { i, s ->
