@@ -28,7 +28,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w400dp-h860dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w400dp-h860dp-xhdpi")
 class ScreensTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
