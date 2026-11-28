@@ -1,0 +1,17 @@
+-keepattributes *Annotation*, InnerClasses, Signature, EnclosingMethod
+-keep,includedescriptorclasses class com.calora.app.**$$serializer { *; }
+-keepclassmembers class com.calora.app.** { *** Companion; }
+-keepclasseswithmembers class com.calora.app.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep class com.anthropic.** { *; }
+-keep class com.fasterxml.jackson.** { *; }
+-dontwarn com.fasterxml.jackson.**
+-dontwarn com.anthropic.**
+-dontwarn com.github.victools.**
+-dontwarn org.slf4j.**
+-dontwarn javax.annotation.**
+-dontwarn kotlin.reflect.jvm.internal.**
+-keep class kotlin.Metadata { *; }
+-dontwarn okhttp3.internal.platform.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**

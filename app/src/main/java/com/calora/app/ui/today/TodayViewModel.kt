@@ -1,0 +1,97 @@
+package com.calora.app.ui.today
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.calora.app.AppContainer
+import com.calora.app.data.db.DiaryEntryEntity
+import com.calora.app.data.db.Meal
+import com.calora.app.data.db.ProfileEntity
+import com.calora.app.data.db.UserEntity
+import com.calora.app.data.db.WeightEntity
+import com.calora.app.domain.Macros
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+data class MealGroup(val meal: Meal, val entries: List<DiaryEntryEntity>) {
+    val total: Macros get() = entries.fold(Macros()) { a, e -> a + Macros(e.kcal, e.protein, e.fat, e.carbs) }
+    val firstAt: Long? get() = entries.minOfOrNull { it.eatenAt }
+    val photos: List<String> get() = entries.mapNotNull { it.photoUri }.distinct()
+}
+
+data class DayState(
+    val loading: Boolean = true,
+    val date: LocalDate = LocalDate.now(),
+    val user: UserEntity? = null,
+    val profile: ProfileEntity? = null,
+    val meals: List<MealGroup> = Meal.entries.map { MealGroup(it, emptyList()) },
+    val activityKcal: Int = 0,
+    val note: String = "",
+    val weights: List<WeightEntity> = emptyList(),
+    val units: com.calora.app.data.db.UnitSystem = com.calora.app.data.db.UnitSystem.METRIC,
+) {
+    val eaten: Macros get() = meals.fold(Macros()) { a, g -> a + g.total }
+    val goal: Int get() = profile?.kcalTarget ?: 0
+    val budget: Double get() = (goal + activityKcal).toDouble()
+    val remaining: Double get() = budget - eaten.kcal
+    val isEmpty: Boolean get() = meals.all { it.entries.isEmpty() }
+    val latestWeight: WeightEntity? get() = weights.lastOrNull()
+    /** Change vs the measurement closest to 7 days before the latest one. */
+    val weeklyDelta: Double? get() {
+        val last = latestWeight ?: return null
+        val ref = weights.filter { it.date <= last.date - 6 }.maxByOrNull { it.date } ?: return null
+        return last.weightKg - ref.weightKg
+    }
+}
+
+/** Shared by Today and Diary: one day of the user's diary, reactive to every write. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DayViewModel(private val c: AppContainer, private val userId: String) : ViewModel() {
+    val date = MutableStateFlow(LocalDate.now())
+
+    val state: StateFlow<DayState> = date.flatMapLatest { d ->
+        combine(
+            c.diary.observeDay(userId, d),
+            c.profiles.observe(userId),
+            c.diary.observeDayLog(userId, d),
+            c.weights.observe(userId),
+            combine(c.auth.observeUser(userId), c.settings.settings(userId)) { u, s -> u to s.units },
+        ) { entries, profile, log, weights, (user, units) ->
+            DayState(
+                loading = false, date = d, user = user, profile = profile,
+                meals = Meal.entries.map { m -> MealGroup(m, entries.filter { it.meal == m }) },
+                activityKcal = log?.activityKcal ?: 0, note = log?.note.orEmpty(), weights = weights, units = units,
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DayState())
+
+    /** Daily totals for the month around the selected date (calendar marks in Diary). */
+    val monthTotals = date.flatMapLatest { d ->
+        val first = d.withDayOfMonth(1)
+        c.diary.observeTotals(userId, first, first.plusMonths(1).minusDays(1))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun shift(days: Long) { date.value = date.value.plusDays(days).coerceAtMost(LocalDate.now().plusDays(1)) }
+    fun goTo(d: LocalDate) { date.value = d }
+
+    fun setActivity(kcal: Int, onError: (String) -> Unit) = viewModelScope.launch {
+        runCatching { c.diary.setActivity(userId, date.value, kcal) }.onFailure { onError(it.message ?: "Ошибка") }
+    }
+
+    fun setNote(note: String) = viewModelScope.launch { c.diary.setNote(userId, date.value, note) }
+
+    fun delete(e: DiaryEntryEntity) = viewModelScope.launch { c.diary.delete(e) }
+    fun restore(e: DiaryEntryEntity) = viewModelScope.launch { c.diary.restore(e) }
+
+    fun copyFromPrevious(onDone: (Int) -> Unit) = viewModelScope.launch {
+        onDone(c.diary.copyDay(userId, date.value.minusDays(1), date.value))
+    }
+}
+
+private fun LocalDate.coerceAtMost(max: LocalDate) = if (isAfter(max)) max else this

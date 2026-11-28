@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Calora</string>
+    <string name="channel_reminders">Напоминания о приёмах пищи</string>
+    <string name="channel_reminders_desc">Мягкие напоминания записать еду и вес</string>
+</resources>
