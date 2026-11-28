@@ -59,14 +59,20 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
         val q = query.trim()
         if (q.length < 3) return@withContext emptyList<FoodEntity>() to null
         try {
-            val res = Network.openFoodFacts.search(q)
-            val mapped = res.products.mapNotNull { it.toEntity() }
+            // New search service first; the legacy CGI endpoint is a fallback (it often answers 503).
+            val products = try {
+                Network.openFoodFacts.searchNew(q = q).hits
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Network.openFoodFacts.search(q).products
+            }
+            val mapped = products.mapNotNull { it.toEntity() }
             if (mapped.isNotEmpty()) foods.upsertAll(mapped)
             mapped to null
         } catch (_: IOException) {
             emptyList<FoodEntity>() to "Нет интернета — показаны продукты из локальной базы"
         } catch (e: HttpException) {
-            emptyList<FoodEntity>() to "Open Food Facts недоступен (${e.code()})"
+            emptyList<FoodEntity>() to if (e.code() >= 500) "Open Food Facts перегружен — попробуйте чуть позже. Локальная база работает" else "Open Food Facts недоступен (${e.code()})"
         } catch (e: Exception) {
             emptyList<FoodEntity>() to "Не удалось загрузить онлайн-результаты"
         }

@@ -185,24 +185,25 @@ class MealAnalyzer(private val context: Context) {
     }
 
     // ── Image helpers ────────────────────────────────────────────
-    private fun loadBitmap(uri: Uri, maxSide: Int): Bitmap {
+    internal fun loadBitmap(uri: Uri, maxSide: Int): Bitmap {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: throw AnalysisException("Не удалось открыть фото")
+        // inJustDecodeBounds always returns null — success is judged by the filled-in size.
+        val opened = runCatching { resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds); true } }.getOrNull()
+        if (opened != true || bounds.outWidth <= 0 || bounds.outHeight <= 0) throw AnalysisException("Не удалось открыть фото")
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val raw = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: throw AnalysisException("Не удалось прочитать фото")
-        val rotation = resolver.openInputStream(uri)?.use {
+        val rotation = runCatching { resolver.openInputStream(uri)?.use {
             when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
                 ExifInterface.ORIENTATION_ROTATE_90 -> 90f
                 ExifInterface.ORIENTATION_ROTATE_180 -> 180f
                 ExifInterface.ORIENTATION_ROTATE_270 -> 270f
                 else -> 0f
             }
-        } ?: 0f
+        } }.getOrNull() ?: 0f
         val scale = minOf(1f, maxSide.toFloat() / maxOf(raw.width, raw.height))
         if (rotation == 0f && scale == 1f) return raw
         val m = Matrix().apply { postRotate(rotation); postScale(scale, scale) }
