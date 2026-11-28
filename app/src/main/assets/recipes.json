@@ -50,7 +50,13 @@
    "Обжарьте лук и морковь на оставшемся масле.",
    "Добавьте в бульон картофель и капусту, через 10 минут — свёклу и зажарку.",
    "Варите ещё 10 минут, посолите и дайте настояться."
-  ]
+  ],
+  "photo": "dishes/borscht.jpg",
+  "credit": {
+   "author": "Calgary Reviews from Calgary, Canada",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:A_bowl_of_Borscht_soup,_made_from_beets_-_20130420-051-of-365_(8666575157).jpg"
+  }
  },
  {
   "id": "shchi",
@@ -94,7 +100,13 @@
    "Добавьте нарезанный картофель.",
    "Через 10 минут — нашинкованную капусту.",
    "Обжарьте лук с морковью и добавьте в суп, варите до мягкости капусты."
-  ]
+  ],
+  "photo": "dishes/shchi.jpg",
+  "credit": {
+   "author": "Ostolob",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B8_%D0%B7%D0%B8%D0%BC%D0%BD%D0%B8%D0%B5.jpg"
+  }
  },
  {
   "id": "chicken_noodle",
@@ -138,7 +150,13 @@
    "Выньте мясо, разберите на волокна.",
    "Положите в бульон картофель, морковь и лук, варите 10 минут.",
    "Верните курицу, добавьте лапшу и укроп, прогрейте 3 минуты."
-  ]
+  ],
+  "photo": "dishes/chicken_noodle.jpg",
+  "credit": {
+   "author": "Nichijyou123",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Chicken_Noodle_Soup_US.jpg"
+  }
  },
  {
   "id": "pumpkin_soup",
@@ -182,7 +200,13 @@
    "Добавьте тыкву и картофель кубиками, залейте водой.",
    "Варите 20 минут до мягкости.",
    "Пробейте блендером, влейте сливки и прогрейте."
-  ]
+  ],
+  "photo": "dishes/pumpkin_soup.jpg",
+  "credit": {
+   "author": "Bigvai Muhoti",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Soup_made_of_pumpkin.jpg"
+  }
  },
  {
   "id": "solyanka",
@@ -238,7 +262,13 @@
    "Обжарьте лук, добавьте томатную пасту и солёные огурцы.",
    "Нарежьте колбасу, ветчину и сосиски соломкой.",
    "Соедините всё в бульоне, варите 10 минут, добавьте оливки."
-  ]
+  ],
+  "photo": "dishes/solyanka.jpg",
+  "credit": {
+   "author": "Roland Geider (Ogre)",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Soljanka_with_olives.jpg"
+  }
  },
  {
   "id": "plov",
@@ -282,7 +312,13 @@
    "Добавьте лук и морковь соломкой, жарьте 10 минут.",
    "Выложите промытый рис ровным слоем, залейте водой на 1,5 см выше.",
    "Воткните головку чеснока, томите под крышкой 25 минут."
-  ]
+  ],
+  "photo": "dishes/plov.jpg",
+  "credit": {
+   "author": "Ekrem Canli",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Plov_Tashkent.jpg"
+  }
  },
  {
   "id": "pelmeni",
@@ -318,7 +354,13 @@
    "Смешайте фарш с мелко рубленым луком, посолите.",
    "Раскатайте тесто, вырежьте кружки и слепите пельмени.",
    "Варите в подсоленной воде 7 минут после всплытия."
-  ]
+  ],
+  "photo": "dishes/pelmeni.jpg",
+  "credit": {
+   "author": "Eugene Kim @ Flickr",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Pelmeni_Russian.jpg"
+  }
  },
  {
   "id": "vareniki",
@@ -358,7 +400,13 @@
    "Обжарьте лук на масле и смешайте с пюре.",
    "Замесите тесто, раскатайте и слепите вареники.",
    "Варите 5 минут после всплытия."
-  ]
+  ],
+  "photo": "dishes/vareniki.jpg",
+  "credit": {
+   "author": "DemieK07",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Varenyky_with_Potatoes_-_2026_-04.jpg"
+  }
  },
  {
   "id": "golubtsy",
@@ -407,7 +455,13 @@
    "Заверните начинку в листья.",
    "Обжарьте лук и морковь с томатной пастой, разведите водой.",
    "Тушите голубцы в соусе 40 минут, подавайте со сметаной."
-  ]
+  ],
+  "photo": "dishes/golubtsy.jpg",
+  "credit": {
+   "author": "Nafisathallah",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Golubtsy_kubis_gulung_3.jpg"
+  }
  },
  {
   "id": "olivier",
@@ -451,7 +505,13 @@
    "Нарежьте всё одинаковым кубиком вместе с колбасой и огурцами.",
    "Добавьте горошек.",
    "Заправьте майонезом непосредственно перед подачей."
-  ]
+  ],
+  "photo": "dishes/olivier.jpg",
+  "credit": {
+   "author": "HOBOPOCC",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Olivier_Russian_salad_made_to_the_Hermitage_restaurant_recipe.jpg"
+  }
  },
  {
   "id": "caesar",
@@ -491,7 +551,13 @@
    "Порвите листья салата руками.",
    "Смешайте салат с соусом, выложите курицу и черри.",
    "Посыпьте сухариками и тёртым пармезаном."
-  ]
+  ],
+  "photo": "dishes/caesar.jpg",
+  "credit": {
+   "author": "Telluride",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Caesar-salad.jpg"
+  }
  },
  {
   "id": "greek_salad",
@@ -535,7 +601,13 @@
    "Добавьте тонкие кольца лука и оливки.",
    "Выложите сверху фету кубиками.",
    "Полейте оливковым маслом."
-  ]
+  ],
+  "photo": "dishes/greek_salad.jpg",
+  "credit": {
+   "author": "Armineaghayan",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Greek_Salad_from_Thessaloniki.jpg"
+  }
  },
  {
   "id": "vinegret",
@@ -579,7 +651,13 @@
    "Нарежьте овощи и огурцы кубиком.",
    "Свёклу заправьте маслом отдельно, чтобы она не окрасила всё.",
    "Соедините, добавьте горошек и лук."
-  ]
+  ],
+  "photo": "dishes/vinegret.jpg",
+  "credit": {
+   "author": "Loyna (original image) ; processed by Off-shell",
+   "license": "CC BY-SA 2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Vinegret_cleaned.jpg"
+  }
  },
  {
   "id": "veg_salad",
@@ -618,7 +696,13 @@
    "Нарежьте овощи.",
    "Добавьте рубленый укроп.",
    "Посолите и заправьте маслом перед подачей."
-  ]
+  ],
+  "photo": "dishes/veg_salad.jpg",
+  "credit": {
+   "author": "Daderot",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Tomato_and_cucumber_salad_-_Boston,_MA.jpg"
+  }
  },
  {
   "id": "carbonara",
@@ -654,7 +738,13 @@
    "Обжарьте бекон до хруста.",
    "Взбейте яйца с тёртым пармезаном.",
    "Смешайте горячую пасту с беконом, снимите с огня и быстро вмешайте яичную смесь."
-  ]
+  ],
+  "photo": "dishes/carbonara.jpg",
+  "credit": {
+   "author": "Mattes Boch (Mboch on English Wikipedia)",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Spaghetti_alla_Carbonara.jpg"
+  }
  },
  {
   "id": "bolognese",
@@ -702,7 +792,13 @@
    "Добавьте фарш и жарьте до румяности.",
    "Вмешайте томатную пасту и помидоры, томите 30 минут.",
    "Смешайте с отваренными спагетти, посыпьте пармезаном."
-  ]
+  ],
+  "photo": "dishes/bolognese.jpg",
+  "credit": {
+   "author": "Andy Li",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Spaghetti_Bolognese_-_Figaros,_Brighton_2023-10-06.jpg"
+  }
  },
  {
   "id": "lasagna",
@@ -758,7 +854,13 @@
    "Сварите бешамель: масло, мука, молоко.",
    "Собирайте слоями: листы, болоньезе, бешамель, моцарелла.",
    "Посыпьте пармезаном и запекайте 40 минут при 180 °C."
-  ]
+  ],
+  "photo": "dishes/lasagna.jpg",
+  "credit": {
+   "author": "Breville USA",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Meaty_Lasagna_8of8_(8736299782).jpg"
+  }
  },
  {
   "id": "goulash",
@@ -802,7 +904,13 @@
    "Добавьте лук и морковь, жарьте 5 минут.",
    "Всыпьте муку, добавьте томатную пасту и воду.",
    "Тушите под крышкой 1–1,5 часа до мягкости."
-  ]
+  ],
+  "photo": "dishes/goulash.jpg",
+  "credit": {
+   "author": "Hu Totya",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Hungarian_goulash_soup.jpg"
+  }
  },
  {
   "id": "veg_stew",
@@ -850,7 +958,13 @@
    "Добавьте картофель, через 10 минут — баклажан и перец.",
    "Положите кабачок и помидоры.",
    "Тушите под крышкой 20 минут."
-  ]
+  ],
+  "photo": "dishes/veg_stew.jpg",
+  "credit": {
+   "author": "pelican from Tokyo, Japan",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Vegetable_Stew_(6340799936).jpg"
+  }
  },
  {
   "id": "pizza",
@@ -890,7 +1004,13 @@
    "Раскатайте тонкую основу.",
    "Смажьте томатным соусом, выложите помидоры и моцареллу.",
    "Выпекайте 10–12 минут при максимальной температуре духовки."
-  ]
+  ],
+  "photo": "dishes/pizza.jpg",
+  "credit": {
+   "author": "Mario56",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG"
+  }
  },
  {
   "id": "burger",
@@ -938,7 +1058,13 @@
    "В конце положите сыр, чтобы он подтаял.",
    "Подсушите булочку на сковороде.",
    "Соберите бургер с соусами и овощами."
-  ]
+  ],
+  "photo": "dishes/burger.jpg",
+  "credit": {
+   "author": "Len Rizzi (photographer)",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:NCI_Visuals_Food_Hamburger.jpg"
+  }
  },
  {
   "id": "shawarma",
@@ -986,7 +1112,13 @@
    "Смешайте майонез со сметаной и чесноком для соуса.",
    "Выложите на лаваш соус, капусту, овощи и курицу.",
    "Плотно сверните и подрумяньте на сухой сковороде."
-  ]
+  ],
+  "photo": "dishes/shawarma.jpg",
+  "credit": {
+   "author": "Andy Li",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Chicken_Shawarma_Wrap_-_Lavash_2024-09-11.jpg"
+  }
  },
  {
   "id": "california_roll",
@@ -1026,7 +1158,13 @@
    "Положите огурец, авокадо и крабовые палочки.",
    "Сверните ролл с помощью коврика.",
    "Нарежьте на 8 кусочков мокрым ножом."
-  ]
+  ],
+  "photo": "dishes/california_roll.jpg",
+  "credit": {
+   "author": "Tim Reckmann from Hamm, Deutschland",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:California_Sushi_mit_Kaviar_(26545022496).jpg"
+  }
  },
  {
   "id": "mashed_potatoes",
@@ -1053,7 +1191,13 @@
    "Отварите картофель в подсоленной воде до мягкости.",
    "Слейте воду.",
    "Добавьте горячее молоко и масло, разомните до однородности."
-  ]
+  ],
+  "photo": "dishes/mashed_potatoes.jpg",
+  "credit": {
+   "author": "Renee Comet (photographer)",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:MashedPotatoes.jpg"
+  }
  },
  {
   "id": "smoothie",
@@ -1083,7 +1227,13 @@
   "steps": [
    "Сложите всё в блендер.",
    "Пробейте до однородности и сразу подавайте."
-  ]
+  ],
+  "photo": "dishes/smoothie.jpg",
+  "credit": {
+   "author": "Ourlibrary",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Banana_Smoothie.jpg"
+  }
  },
  {
   "id": "syrniki",
@@ -1118,7 +1268,13 @@
    "Разомните творог с яйцом и сахаром.",
    "Вмешайте муку, сформуйте шайбы.",
    "Обжарьте на масле по 3 минуты с каждой стороны."
-  ]
+  ],
+  "photo": "dishes/syrniki.jpg",
+  "credit": {
+   "author": "Tatyana Morozyuk, color processing by Off-shell",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Syrniki6.jpg"
+  }
  },
  {
   "id": "bliny",
@@ -1154,7 +1310,13 @@
    "Вмешайте муку, затем остальное молоко и масло.",
    "Дайте тесту постоять 15 минут.",
    "Жарьте тонкие блины на горячей сковороде."
-  ]
+  ],
+  "photo": "dishes/bliny.jpg",
+  "credit": {
+   "author": "Deror_avi",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Singer_Caf%C3%A9_-_Blini_with_sour_cream_and_red_caviar_IMG_3423.JPG"
+  }
  },
  {
   "id": "omelette",
@@ -1181,7 +1343,13 @@
    "Взбейте яйца с молоком и щепоткой соли.",
    "Растопите масло на сковороде.",
    "Готовьте под крышкой на слабом огне 5–6 минут."
-  ]
+  ],
+  "photo": "dishes/omelette.jpg",
+  "credit": {
+   "author": "MaedaAkihiko",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Omelette-Plate.jpg"
+  }
  },
  {
   "id": "oatmeal",
@@ -1204,7 +1372,13 @@
    "Доведите молоко до кипения.",
    "Всыпьте хлопья и варите 5 минут, помешивая.",
    "Дайте постоять 2 минуты под крышкой."
-  ]
+  ],
+  "photo": "dishes/oatmeal.jpg",
+  "credit": {
+   "author": "Bodhi Peace",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cooked_oatmeal_in_bowl_3.jpg"
+  }
  },
  {
   "id": "chicken_cutlet",
@@ -1244,7 +1418,13 @@
    "Прокрутите курицу с луком и хлебом, добавьте яйцо.",
    "Сформуйте котлеты.",
    "Обжарьте по 4–5 минут с каждой стороны."
-  ]
+  ],
+  "photo": "dishes/chicken_cutlet.jpg",
+  "credit": {
+   "author": "Aw58",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kotlety_z_piersi_kurczaka_-_2024.02_.11.jpg"
+  }
  },
  {
   "id": "beef_cutlet",
@@ -1284,6 +1464,12 @@
    "Смешайте фарш с луком, хлебом и яйцом.",
    "Сформуйте котлеты.",
    "Обжарьте до готовности, по 5 минут с каждой стороны."
-  ]
+  ],
+  "photo": "dishes/beef_cutlet.jpg",
+  "credit": {
+   "author": "Jacek Halicki",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:2023_Kotlety_mielone.jpg"
+  }
  }
 ]
