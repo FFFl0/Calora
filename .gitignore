@@ -9,3 +9,4 @@ captures/
 .kotlin/
 *.keystore
 secrets.properties
+*.apk
