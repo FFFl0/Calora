@@ -27,6 +27,7 @@ object Fmt {
         val s = if (digits == 0) int.format(abs(v).roundToInt()) else one.format(abs(v))
         return when { v > 0.0001 -> "+$s"; v < -0.0001 -> "−$s"; else -> s }
     }
+    fun factor(v: Double): String = DecimalFormat("0.0#", symbols).format(v)
     fun percent(v: Double): String = "${(v * 100).roundToInt()}%"
 
     /** Accepts both "72,5" and "72.5". */

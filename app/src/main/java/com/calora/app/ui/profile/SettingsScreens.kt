@@ -148,7 +148,7 @@ fun BodyScreen(nav: NavHostController) {
         Goal.entries.forEach { g -> ChoiceRow(g.title, null, vm.goal == g, { vm.goal = g }, trailing = g.short) }
         Spacer(Modifier.height(Space.section))
         SectionHead("Активность", index = "02")
-        ActivityLevel.entries.forEach { a -> ChoiceRow(a.title, a.hint, vm.activity == a, { vm.activity = a }, trailing = "×${Fmt.decimal(a.factor)}") }
+        ActivityLevel.entries.forEach { a -> ChoiceRow(a.title, a.hint, vm.activity == a, { vm.activity = a }, trailing = "×${Fmt.factor(a.factor)}") }
         vm.body()?.let { b ->
             val t = NutritionCalculator.targets(b.sex, b.age, b.heightCm, b.weightKg, b.activity, b.goal)
             Spacer(Modifier.height(Space.xl))

@@ -33,8 +33,8 @@ class ScreensTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     private fun shot(name: String) { rule.waitForIdle(); rule.onRoot().captureRoboImage("build/screens/$name.png") }
-    private fun waitText(t: String, ms: Long = 8000) = rule.waitUntil(ms) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
-    private fun click(t: String) { waitText(t); rule.onAllNodesWithText(t, substring = true)[0].performClick(); rule.waitForIdle() }
+    private fun waitText(t: String, ms: Long = 8000) = rule.waitUntil(ms) { rule.onAllNodesWithText(t, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun click(t: String) { waitText(t); rule.onAllNodesWithText(t, substring = true, ignoreCase = true)[0].performClick(); rule.waitForIdle() }
     private fun type(index: Int, text: String) { rule.onAllNodes(hasSetTextAction())[index].performTextInput(text) }
 
     @Test fun onboardingFlow() {

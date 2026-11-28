@@ -245,7 +245,7 @@ private fun StepGoal(vm: OnboardingViewModel) {
 private fun StepActivity(vm: OnboardingViewModel) {
     Headline("Активность", "Обычный день, без учёта отдельных тренировок — их можно добавлять в дневник.")
     Hairline()
-    ActivityLevel.entries.forEach { a -> ChoiceRow(a.title, a.hint, vm.activity == a, { vm.activity = a }, trailing = "×${Fmt.decimal(a.factor)}") }
+    ActivityLevel.entries.forEach { a -> ChoiceRow(a.title, a.hint, vm.activity == a, { vm.activity = a }, trailing = "×${Fmt.factor(a.factor)}") }
 }
 
 @Composable
@@ -278,7 +278,7 @@ private fun StepResult(vm: OnboardingViewModel) {
     Spacer(Modifier.height(6.dp))
     KeyValue("Базовый обмен (BMR)", "${Fmt.kcal(bmr)} ккал")
     Hairline()
-    KeyValue("× активность ${Fmt.decimal(b.activity.factor)}", "${Fmt.kcal(tdee)} ккал")
+    KeyValue("× активность ${Fmt.factor(b.activity.factor)}", "${Fmt.kcal(tdee)} ккал")
     Hairline()
     KeyValue("Цель: ${b.goal.title.lowercase()}", "${Fmt.kcal(t.kcal)} ккал")
     Hairline()
