@@ -1,6 +1,30 @@
 package com.calora.app.ui.profile
 
 import androidx.compose.foundation.background
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import coil.compose.AsyncImage
+import com.calora.app.data.catalog.CatalogRecipe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,9 +93,24 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+data class CatalogCard(val recipe: CatalogRecipe, val foodId: String?, val kcalPerServing: Double)
+
 class RecipesViewModel(c: AppContainer, userId: String) : ViewModel() {
     val state = combine(c.recipes.observeAll(userId), c.settings.settings(userId)) { r, s -> r to s.premium }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    var catalog by mutableStateOf<List<CatalogCard>>(emptyList()); private set
+
+    init {
+        viewModelScope.launch {
+            c.foods.ensureSeeded()
+            val seed = c.foods.seedByName()
+            catalog = c.catalog.all().map { r ->
+                val dish = seed[r.food]
+                CatalogCard(r, dish?.id, (dish?.kcal100 ?: 0.0) * r.servingG / 100)
+            }
+        }
+    }
 }
 
 @Composable
@@ -83,21 +122,50 @@ fun RecipesScreen(nav: NavHostController) {
         lede = "Соберите блюдо из ингредиентов один раз — и добавляйте его в дневник порциями.",
         bottom = { CaloraButton("Новый рецепт", { nav.navigate(Routes.recipe(null)) }, Modifier.fillMaxWidth(), icon = CaloraIcons.Plus) }) {
         val (list, premium) = st ?: run { SkeletonRows(3); return@Page }
+        SectionHead("Мои рецепты · ${list.size}", index = "01")
         if (!premium) {
-            Text("ИСПОЛЬЗОВАНО ${list.size} ИЗ ${RecipeRepository.FREE_LIMIT}", style = Calora.type.label, color = Calora.colors.inkMute)
-            Spacer(Modifier.height(Space.m))
+            Text("ИСПОЛЬЗОВАНО ${list.size} ИЗ ${RecipeRepository.FREE_LIMIT}", style = Calora.type.label, color = Calora.colors.inkMute, modifier = Modifier.padding(top = 4.dp))
         }
-        if (list.isEmpty()) EmptyState("Рецептов нет", "Например: «Плов как у мамы» — ингредиенты, вес готового блюда и число порций.", icon = CaloraIcons.Recipe)
-        else {
-            Hairline(color = Calora.colors.ink)
-            list.forEach { r -> RecipeRow(r) { nav.navigate(Routes.recipe(r.id)) } }
+        if (list.isEmpty()) EmptyState("Своих рецептов нет", "Соберите своё блюдо или сохраните готовый рецепт ниже и измените его под себя.", icon = CaloraIcons.Recipe)
+        else list.forEach { r -> RecipeRow(r) { nav.navigate(Routes.recipe(r.id)) } }
+
+        Spacer(Modifier.height(Space.section))
+        SectionHead("Готовые рецепты Calora · ${vm.catalog.size}", index = "02")
+        Text("Состав, шаги и КБЖУ, рассчитанные по ингредиентам.", style = Calora.type.small, color = Calora.colors.inkMute, modifier = Modifier.padding(top = 4.dp, bottom = Space.m))
+        vm.catalog.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = Space.l), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { card ->
+                    CatalogTile(card, Modifier.weight(1f)) { card.foodId?.let { nav.navigate(Routes.food(it, LocalDate.now(), null)) } }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
+    }
+}
+
+/** Photo-led tile: the image carries the grid, type sits underneath on the page. */
+@Composable
+private fun CatalogTile(card: CatalogCard, modifier: Modifier, onClick: () -> Unit) {
+    val c = Calora.colors
+    Column(modifier.clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(Corners.plate).background(c.sand), contentAlignment = Alignment.Center) {
+            if (card.recipe.photoUri != null) AsyncImage(card.recipe.photoUri, card.recipe.title, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            else androidx.compose.material3.Icon(CaloraIcons.Recipe, null, tint = c.inkMute)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(card.recipe.title, style = Calora.type.bodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text("${Fmt.kcal(card.kcalPerServing)} ККАЛ · ${card.recipe.time.uppercase()}", style = Calora.type.label, color = c.inkMute, maxLines = 1)
     }
 }
 
 @Composable
 private fun RecipeRow(r: RecipeEntity, onClick: () -> Unit) {
     ListRow(onClick = onClick) {
+        Box(Modifier.size(56.dp).clip(Corners.control).background(Calora.colors.sand), contentAlignment = Alignment.Center) {
+            if (r.photoUri != null) AsyncImage(r.photoUri, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            else androidx.compose.material3.Icon(CaloraIcons.Recipe, null, tint = Calora.colors.inkMute, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(r.name, style = Calora.type.bodyStrong, color = Calora.colors.ink)
             Text("${r.servings} ${Fmt.plural(r.servings, "порция", "порции", "порций")} · выход ${Fmt.grams(r.yieldG)} г", style = Calora.type.small, color = Calora.colors.inkMute)
@@ -114,11 +182,12 @@ class RecipeEditorViewModel(private val c: AppContainer, private val userId: Str
     val lines = mutableStateListOf<DraftLine>()
     var error by mutableStateOf<String?>(null); var limit by mutableStateOf(false); var saving by mutableStateOf(false)
     var foodId by mutableStateOf<String?>(null); private set
+    var photoUri by mutableStateOf<String?>(null)
 
     init {
         if (id != null) viewModelScope.launch {
             c.recipes.load(id)?.let { (r, ing) ->
-                name = r.name; servings = "${r.servings}"; yieldG = Fmt.grams(r.yieldG); instructions = r.instructions; foodId = r.foodId
+                name = r.name; servings = "${r.servings}"; yieldG = Fmt.grams(r.yieldG); instructions = r.instructions; foodId = r.foodId; photoUri = r.photoUri
                 lines += ing.map { DraftLine(food = IngredientDraft(it.foodId, it.name, it.grams, it.kcal100, it.protein100, it.fat100, it.carbs100), grams = Fmt.grams(it.grams)) }
             }
         }
@@ -140,7 +209,7 @@ class RecipeEditorViewModel(private val c: AppContainer, private val userId: Str
         viewModelScope.launch {
             try {
                 val premium = c.settings.get(userId).premium
-                val r = c.recipes.save(userId, id, name, lines.map { it.food.copy(grams = Fmt.parse(it.grams)!!) }, Fmt.parse(yieldG), servings.toIntOrNull() ?: 0, instructions, premium)
+                val r = c.recipes.save(userId, id, name, lines.map { it.food.copy(grams = Fmt.parse(it.grams)!!) }, Fmt.parse(yieldG), servings.toIntOrNull() ?: 0, instructions, premium, photoUri)
                 onDone(r.foodId)
             } catch (e: RecipeLimitReached) { limit = true; error = e.message }
             catch (e: Exception) { error = e.message } finally { saving = false }
@@ -170,6 +239,8 @@ fun RecipeEditorScreen(nav: NavHostController, id: String?) {
             }
         },
     ) {
+        RecipePhoto(vm.photoUri) { vm.photoUri = it }
+        Spacer(Modifier.height(Space.xl))
         LineField(vm.name, { vm.name = it.take(80) }, "Название", placeholder = "Овощное рагу с индейкой")
         Spacer(Modifier.height(Space.xl))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -223,4 +294,69 @@ fun RecipeEditorScreen(nav: NavHostController, id: String?) {
         if (vm.lines.size == 1) { Spacer(Modifier.height(Space.l)); NoteBlock("Рецепт из одного продукта — возможно, удобнее добавить продукт напрямую.") }
     }
     if (picker) FoodPickerSheet(onDismiss = { picker = false }, search = vm::search) { vm.add(it); picker = false }
+}
+
+private fun recipePhotoFile(context: Context): File =
+    File(context.filesDir, "recipes").apply { mkdirs() }.let { File(it, "${UUID.randomUUID()}.jpg") }
+
+/** Photo slot for a user recipe: camera (via the system camera app) or gallery; stored in app files. */
+@Composable
+private fun RecipePhoto(uri: String?, onChange: (String?) -> Unit) {
+    val context = LocalContext.current
+    val c = Calora.colors
+    val scope = rememberCoroutineScope()
+    val snackbar = LocalSnackbar.current
+    var pending by remember { mutableStateOf<File?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val f = pending
+        if (ok && f != null && f.length() > 0) onChange(Uri.fromFile(f).toString()) else f?.delete()
+        pending = null
+    }
+    fun launchCamera() {
+        val f = recipePhotoFile(context); pending = f
+        camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", f))
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchCamera() else scope.launch { snackbar.showSnackbar("Без доступа к камере можно выбрать фото из галереи") }
+    }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked: Uri? ->
+        if (picked != null) scope.launch {
+            val f = withContext(Dispatchers.IO) {
+                runCatching {
+                    recipePhotoFile(context).also { out -> context.contentResolver.openInputStream(picked)!!.use { i -> out.outputStream().use { i.copyTo(it) } } }
+                }.getOrNull()
+            }
+            if (f == null) snackbar.showSnackbar("Не удалось открыть изображение") else onChange(Uri.fromFile(f).toString())
+        }
+    }
+    val takePhoto = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launchCamera()
+        else permission.launch(Manifest.permission.CAMERA)
+    }
+    val pick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+
+    if (uri != null) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(Corners.plate).background(c.sand)) {
+            AsyncImage(uri, "Фото рецепта", contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        }
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            TextAction("Переснять", onClick = takePhoto)
+            TextAction("Из галереи", onClick = pick)
+            TextAction("Убрать", onClick = { onChange(null) })
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().height(120.dp).border(1.dp, c.rule, Corners.plate),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(Triple(CaloraIcons.Camera, "Сфотографировать", takePhoto), Triple(CaloraIcons.Image, "Из галереи", pick)).forEachIndexed { i, (icon, label, action) ->
+                if (i > 0) com.calora.app.ui.components.VRule()
+                Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = action), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    androidx.compose.material3.Icon(icon, null, tint = c.ink, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text(label.uppercase(), style = Calora.type.label, color = c.ink)
+                }
+            }
+        }
+    }
 }

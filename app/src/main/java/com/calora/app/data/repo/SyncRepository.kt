@@ -143,7 +143,7 @@ class SyncRepository(
             val ingredients = o["ingredients"]?.jsonArray?.map { json.decodeFromJsonElement(RecipeIngredientEntity.serializer(), it) }.orEmpty()
             val r = json.decodeFromJsonElement(RecipeEntity.serializer(), JsonObject(o - "ingredients")).copy(dirty = false)
             val local = db.recipes().byId(r.id)
-            if (local == null || r.updatedAt > local.updatedAt) db.recipes().replace(r, ingredients)
+            if (local == null || r.updatedAt > local.updatedAt) db.recipes().replace(r.copy(photoUri = local?.photoUri), ingredients)
         }
         settings.setLastSync(uid, started)
     }

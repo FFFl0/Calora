@@ -30,6 +30,7 @@ class RecipeRepository(private val db: CaloraDatabase) {
     suspend fun save(
         userId: String, existingId: String?, name: String, ingredients: List<IngredientDraft>,
         yieldG: Double?, servings: Int, instructions: String, premium: Boolean,
+        photoUri: String? = null,
     ): RecipeEntity {
         require(name.isNotBlank()) { "Назовите рецепт" }
         require(ingredients.isNotEmpty()) { "Добавьте хотя бы один ингредиент" }
@@ -54,10 +55,10 @@ class RecipeRepository(private val db: CaloraDatabase) {
             FoodEntity(
                 id = foodId, userId = userId, name = name.trim(), kcal100 = kcal * k, protein100 = p * k,
                 fat100 = f * k, carbs100 = c * k, servingG = yieldWeight / servings, category = "Мои рецепты",
-                source = FoodSource.RECIPE, updatedAt = now, dirty = true,
+                source = FoodSource.RECIPE, imageUrl = photoUri, updatedAt = now, dirty = true,
             ).withKey()
         )
-        val recipe = RecipeEntity(id, userId, name.trim(), yieldWeight, servings, instructions.trim(), foodId, now)
+        val recipe = RecipeEntity(id, userId, name.trim(), yieldWeight, servings, instructions.trim(), foodId, now, photoUri = photoUri)
         dao.replace(recipe, ingredients.map {
             RecipeIngredientEntity(UUID.randomUUID().toString(), id, it.foodId, it.name, it.grams, it.kcal100, it.p100, it.f100, it.c100)
         })

@@ -52,6 +52,9 @@ interface FoodDao {
     @Query("SELECT COUNT(*) FROM foods WHERE source = 'SEED'")
     suspend fun seedCount(): Int
 
+    @Query("SELECT * FROM foods WHERE source = 'SEED' AND deleted = 0")
+    suspend fun seedRows(): List<FoodEntity>
+
     @Upsert
     suspend fun upsertAll(foods: List<FoodEntity>)
 

@@ -30,7 +30,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import com.calora.app.AppContainer
+import com.calora.app.data.catalog.CatalogRecipe
+import com.calora.app.data.catalog.ResolvedIngredient
 import com.calora.app.data.db.DiaryEntryEntity
+import com.calora.app.data.repo.IngredientDraft
+import com.calora.app.data.repo.RecipeLimitReached
 import com.calora.app.data.db.FoodEntity
 import com.calora.app.data.db.FoodSource
 import com.calora.app.data.db.Meal
@@ -77,6 +81,10 @@ class FoodDetailViewModel(
     var error by mutableStateOf<String?>(null)
     var saving by mutableStateOf(false); private set
     val favorite = MutableStateFlow(false)
+    /** Ready-made recipe behind this dish, with its composition (null for plain products). */
+    var recipe by mutableStateOf<CatalogRecipe?>(null); private set
+    var composition by mutableStateOf<List<ResolvedIngredient>>(emptyList()); private set
+    var copying by mutableStateOf(false); private set
 
     init {
         viewModelScope.launch {
@@ -89,6 +97,12 @@ class FoodDetailViewModel(
             } else if (foodId != null) {
                 val f = c.foods.byId(foodId)
                 if (f == null) notFound = true else { food = f; if (grams.isEmpty()) grams = Fmt.grams(f.servingG) }
+            }
+            food?.let { f ->
+                c.catalog.forFood(f)?.let { r ->
+                    val seed = c.foods.seedByName()
+                    recipe = r; composition = c.catalog.resolve(r) { seed[it] }
+                }
             }
             loading = false
             val fid = entry?.foodId ?: food?.id
@@ -125,6 +139,25 @@ class FoodDetailViewModel(
     fun delete(onDone: (DiaryEntryEntity) -> Unit) = viewModelScope.launch {
         val e = entry ?: return@launch
         c.diary.delete(e); onDone(e)
+    }
+
+    /** Copies the ready-made recipe into the user's own recipes so it can be edited. */
+    fun copyRecipe(onDone: (String?, String?) -> Unit) {
+        val r = recipe ?: return
+        copying = true
+        viewModelScope.launch {
+            try {
+                val saved = c.recipes.save(
+                    userId, null, r.title,
+                    composition.map { IngredientDraft(it.foodId, it.name, it.grams, it.per100.kcal, it.per100.protein, it.per100.fat, it.per100.carbs) },
+                    r.yieldG, r.servings, r.steps.mapIndexed { i, s -> "${i + 1}. $s" }.joinToString("\n"),
+                    c.settings.get(userId).premium, photoUri = r.photoUri,
+                )
+                onDone(saved.id, null)
+            } catch (e: RecipeLimitReached) { onDone(null, e.message) }
+            catch (e: Exception) { onDone(null, e.message ?: "Не удалось сохранить") }
+            finally { copying = false }
+        }
     }
 
     fun restore(e: DiaryEntryEntity) = c.appScope.launch { c.diary.restore(e) }
@@ -169,7 +202,13 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         if (vm.loading) { LoadingBlock("Загружаем продукт"); return@Page }
         val f = vm.food
         if (f?.imageUrl != null) {
-            AsyncImage(f.imageUrl, vm.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(2.2f).clip(Corners.plate).background(c.sand))
+            AsyncImage(
+                f.imageUrl, vm.name, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(if (vm.recipe != null) 1.5f else 2.2f).clip(Corners.plate).background(c.sand),
+            )
+            vm.recipe?.credit?.let { cr ->
+                Text("ФОТО: ${cr.author.uppercase()} · ${cr.license} · WIKIMEDIA COMMONS", style = Calora.type.label, color = c.inkMute, modifier = Modifier.padding(top = 6.dp))
+            }
             Spacer(Modifier.height(Space.l))
         }
         vm.entry?.photoUri?.let {
@@ -216,6 +255,8 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         RuledTabs(Meal.entries, vm.meal, { vm.meal = it }, { it.title })
         Spacer(Modifier.height(Space.section))
 
+        vm.recipe?.let { r -> RecipeComposition(r, vm.composition, vm.gramsValue ?: r.servingG) }
+
         // Reference: per 100 g
         Kicker("Пищевая ценность на 100 г")
         Spacer(Modifier.height(6.dp))
@@ -228,12 +269,55 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
             Spacer(Modifier.height(Space.l))
             NoteBlock("Значения получены оценкой по фотографии. Если знаете точный вес — поправьте его выше.")
         }
+        if (vm.recipe != null) {
+            Spacer(Modifier.height(Space.l))
+            com.calora.app.ui.components.TextAction(if (vm.copying) "Сохраняем…" else "Сохранить в мои рецепты и изменить", onClick = {
+                vm.copyRecipe { id, err ->
+                    if (id != null) nav.navigate(Routes.recipe(id))
+                    else scope.launch {
+                        if (snackbar.showSnackbar(err ?: "Ошибка", actionLabel = "Premium") == SnackbarResult.ActionPerformed) nav.navigate(Routes.PREMIUM)
+                    }
+                }
+            })
+        }
         if (f != null && f.source == FoodSource.CUSTOM && f.userId == uid) {
             Spacer(Modifier.height(Space.l))
             com.calora.app.ui.components.TextAction("Редактировать продукт", onClick = { nav.navigate(Routes.manual(date, vm.meal, foodId = f.id)) })
         }
         vm.error?.takeIf { vm.gramsValue != null }?.let { Spacer(Modifier.height(Space.l)); ErrorBlock(it) }
     }
+}
+
+/**
+ * Composition of a ready-made dish, scaled to the chosen portion:
+ * each ingredient's share = its batch grams × portion ÷ cooked yield.
+ */
+@Composable
+private fun RecipeComposition(r: CatalogRecipe, parts: List<ResolvedIngredient>, portionG: Double) {
+    val c = Calora.colors
+    val k = portionG / r.yieldG
+    com.calora.app.ui.components.SectionHead("Состав · на ${Fmt.grams(portionG)} г", index = "01")
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+        Text("${r.servings} ${Fmt.plural(r.servings, "порция", "порции", "порций")} · выход ${Fmt.grams(r.yieldG)} г · ${r.time}".uppercase(), style = Calora.type.label, color = c.inkMute)
+    }
+    parts.forEach { p ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(p.name, style = Calora.type.body, color = c.ink, modifier = Modifier.weight(1f))
+            Text("${Fmt.grams(p.grams * k)} г", style = Calora.type.bodyStrong, color = c.ink, modifier = Modifier.width(72.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Text(Fmt.kcal(p.total.kcal * k), style = Calora.type.small, color = c.inkMute, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+        Hairline()
+    }
+    Text("КБЖУ блюда рассчитаны по составу и весу готового блюда (вода при варке учтена).", style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 8.dp))
+    Spacer(Modifier.height(Space.section))
+    com.calora.app.ui.components.SectionHead("Как готовить", index = "02")
+    r.steps.forEachIndexed { i, s ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            Text("%02d".format(i + 1), style = Calora.type.labelStrong, color = c.tomato, modifier = Modifier.width(32.dp).padding(top = 3.dp))
+            Text(s, style = Calora.type.body, color = c.ink, modifier = Modifier.weight(1f))
+        }
+    }
+    Spacer(Modifier.height(Space.section))
 }
 
 @Composable

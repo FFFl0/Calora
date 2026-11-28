@@ -1,6 +1,7 @@
 package com.calora.app.data.repo
 
 import android.content.Context
+import com.calora.app.data.catalog.RecipeCatalog
 import com.calora.app.data.db.CaloraDatabase
 import com.calora.app.data.db.FavoriteEntity
 import com.calora.app.data.db.FoodEntity
@@ -8,6 +9,7 @@ import com.calora.app.data.db.FoodSource
 import com.calora.app.data.remote.Network
 import com.calora.app.data.remote.OffProduct
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
@@ -24,12 +26,18 @@ fun searchKeyOf(name: String, nameEn: String, brand: String) =
 
 fun FoodEntity.withKey() = copy(searchKey = searchKeyOf(name, nameEn, brand))
 
-class FoodRepository(private val context: Context, private val db: CaloraDatabase) {
+class FoodRepository(private val context: Context, private val db: CaloraDatabase, private val catalog: RecipeCatalog) {
     private val foods = db.foods()
+    private val seedMutex = kotlinx.coroutines.sync.Mutex()
 
-    /** Loads the bundled reference catalogue on first launch (idempotent). */
-    suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
-        if (foods.seedCount() > 0) return@withContext
+    /**
+     * Loads the bundled reference catalogue and applies the ready-made recipes.
+     * Re-runs whenever [SEED_VERSION] grows; rows keep stable ids ("seed-NNNN" by line),
+     * so new foods are only ever appended to the CSV.
+     */
+    suspend fun ensureSeeded() = withContext(Dispatchers.IO) { seedMutex.withLock {
+        val prefs = context.getSharedPreferences("calora_seed", Context.MODE_PRIVATE)
+        if (prefs.getInt("version", 0) >= SEED_VERSION && foods.seedCount() > 0) return@withLock
         val now = System.currentTimeMillis()
         val rows = context.assets.open("foods_seed.csv").bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith("#") }.mapIndexedNotNull { i, line ->
@@ -43,7 +51,26 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
             }.toList()
         }
         foods.upsertAll(rows)
+        applyCatalog(rows.associateBy { it.name }, now)
+        prefs.edit().putInt("version", SEED_VERSION).apply()
+    } }
+
+    /** Ready-made dishes: nutrition = Σ ingredients ÷ cooked yield; the photo becomes the food image. */
+    private suspend fun applyCatalog(byName: Map<String, FoodEntity>, now: Long) {
+        val updated = catalog.all().mapNotNull { r ->
+            val dish = byName[r.food] ?: return@mapNotNull null
+            val parts = catalog.resolve(r) { byName[it] }
+            val k = 100.0 / r.yieldG
+            dish.copy(
+                kcal100 = parts.sumOf { it.total.kcal } * k, protein100 = parts.sumOf { it.total.protein } * k,
+                fat100 = parts.sumOf { it.total.fat } * k, carbs100 = parts.sumOf { it.total.carbs } * k,
+                servingG = r.servingG, imageUrl = r.photoUri, updatedAt = now,
+            )
+        }
+        foods.upsertAll(updated)
     }
+
+    suspend fun seedByName(): Map<String, FoodEntity> = foods.seedRows().associateBy { it.name }
 
     suspend fun byId(id: String) = foods.byId(id)
     fun observe(id: String) = foods.observe(id)
@@ -124,6 +151,8 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
         if (fav) foods.addFavorite(FavoriteEntity(userId, foodId, System.currentTimeMillis()))
         else foods.removeFavorite(userId, foodId)
     }
+
+    companion object { const val SEED_VERSION = 2 }
 
     private fun OffProduct.toEntity(fallbackCode: String? = null): FoodEntity? {
         val name = displayName ?: return null

@@ -3,6 +3,7 @@ package com.calora.app
 import android.content.Context
 import com.calora.app.billing.PremiumRepository
 import com.calora.app.data.ai.MealAnalyzer
+import com.calora.app.data.catalog.RecipeCatalog
 import com.calora.app.data.db.CaloraDatabase
 import com.calora.app.data.prefs.SettingsStore
 import com.calora.app.data.repo.AuthRepository
@@ -23,7 +24,8 @@ class AppContainer(context: Context) {
     val db = CaloraDatabase.build(context)
     val settings = SettingsStore(context)
     val auth = AuthRepository(db, settings)
-    val foods = FoodRepository(context, db)
+    val catalog = RecipeCatalog(context)
+    val foods = FoodRepository(context, db, catalog)
     val diary = DiaryRepository(db)
     val weights = WeightRepository(db)
     val profiles = ProfileRepository(db)

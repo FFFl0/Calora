@@ -154,6 +154,8 @@ data class RecipeEntity(
     @SerialName("updated_at") val updatedAt: Long,
     val deleted: Boolean = false,
     @Transient val dirty: Boolean = true,
+    /** Local file:// URI of the recipe photo. Device-only, not synced. */
+    @Transient val photoUri: String? = null,
 )
 
 @Serializable
