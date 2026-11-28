@@ -41,7 +41,6 @@ import com.calora.app.ui.auth.SignInScreen
 import com.calora.app.ui.auth.SignUpScreen
 import com.calora.app.ui.auth.WelcomeScreen
 import com.calora.app.ui.components.CaloraSnackbarHost
-import com.calora.app.ui.components.LineLoader
 import com.calora.app.ui.diary.DiaryScreen
 import com.calora.app.ui.insights.InsightsScreen
 import com.calora.app.ui.nav.CaloraBottomBar
@@ -75,7 +74,7 @@ fun CaloraRoot(state: SessionState) {
     Box(Modifier.fillMaxSize().background(Calora.colors.paper)) {
         CompositionLocalProvider(LocalSnackbar provides snackbar) {
             when (state) {
-                SessionState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LineLoader(Modifier.padding(64.dp)) }
+                SessionState.Loading -> Box(Modifier.fillMaxSize()) // covered by the system splash screen
                 SessionState.SignedOut -> AuthGraph()
                 is SessionState.NeedsProfile -> CompositionLocalProvider(LocalUserId provides state.userId) { OnboardingScreen() }
                 is SessionState.Ready -> CompositionLocalProvider(LocalUserId provides state.userId) {
