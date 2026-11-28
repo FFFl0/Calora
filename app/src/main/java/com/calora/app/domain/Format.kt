@@ -23,7 +23,8 @@ object Fmt {
     fun grams(v: Double): String = if (v >= 10) int.format(v.roundToInt()) else oneOpt.format(v)
     fun weight(v: Double): String = one.format(v)
     fun decimal(v: Double): String = oneOpt.format(v)
-    fun signed(v: Double, digits: Int = 1): String {
+    fun signed(raw: Double, digits: Int = 1): String {
+        val v = if (digits == 0) raw.roundToInt().toDouble() else Math.round(raw * 10) / 10.0
         val s = if (digits == 0) int.format(abs(v).roundToInt()) else one.format(abs(v))
         return when { v > 0.0001 -> "+$s"; v < -0.0001 -> "−$s"; else -> s }
     }

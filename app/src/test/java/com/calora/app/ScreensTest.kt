@@ -33,7 +33,10 @@ class ScreensTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     private fun shot(name: String) { rule.waitForIdle(); rule.onRoot().captureRoboImage("build/screens/$name.png") }
-    private fun waitText(t: String, ms: Long = 8000) = rule.waitUntil(ms) { rule.onAllNodesWithText(t, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitText(t: String, ms: Long = 8000) = rule.waitUntil(ms) {
+        // Robolectric's paused looper only runs delayed messages (debounces) when its clock moves.
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+        rule.onAllNodesWithText(t, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
     private fun click(t: String) { waitText(t); rule.onAllNodesWithText(t, substring = true, ignoreCase = true)[0].performClick(); rule.waitForIdle() }
     private fun type(index: Int, text: String) { rule.onAllNodes(hasSetTextAction())[index].performTextInput(text) }
 

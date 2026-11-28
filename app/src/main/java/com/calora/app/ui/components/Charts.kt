@@ -90,7 +90,7 @@ fun CalorieScale(eaten: Double, budget: Double, modifier: Modifier = Modifier) {
             val x = w * (v / maxV)
             val major = v % (step * 2) == 0
             drawLine(c.ink.copy(alpha = if (major) 0.9f else 0.35f), Offset(x, barY + barH + 3.dp.toPx()), Offset(x, barY + barH + (if (major) 10 else 6).dp.toPx()), 1.dp.toPx())
-            if (major && x < endX - 24.dp.toPx() || v == 0) {
+            if ((major && x < endX - 52.dp.toPx() && x > 30.dp.toPx()) || v == 0) {
                 val t = measurer.measure(if (v == 0) "0" else Fmt.kcal(v), labelStyle)
                 drawText(t, topLeft = Offset((x - if (v == 0) 0f else t.size.width / 2f).coerceIn(0f, w - t.size.width), barY + barH + 13.dp.toPx()))
             }
