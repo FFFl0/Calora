@@ -86,6 +86,16 @@ class MealAnalyzer(private val context: Context) {
     }
 
     // ── Claude ───────────────────────────────────────────────────
+    /** Catalogue names appended to the prompt so the model reuses them verbatim. */
+    private val catalogueNames: String by lazy {
+        val names = runCatching {
+            context.assets.open("foods_seed.csv").bufferedReader().readLines()
+                .filter { it.isNotBlank() && !it.startsWith("#") }.map { it.substringBefore(';') }
+        }.getOrDefault(emptyList())
+        if (names.isEmpty()) "" else "\n\nНазвания из справочника (если компонент совпадает, используй название дословно, " +
+            "учитывая состояние: «отварной», а не «сухой», если продукт приготовлен): " + names.joinToString("; ")
+    }
+
     suspend fun analyzeWithClaude(uri: Uri, apiKey: String, hint: String?): MealAnalysis = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) throw AnalysisException("Добавьте ключ Claude API в профиле, чтобы включить расширенный анализ")
         val b64 = encodeJpeg(loadBitmap(uri, 1280))
@@ -99,7 +109,7 @@ class MealAnalyzer(private val context: Context) {
         val params = MessageCreateParams.builder()
             .model(MODEL)
             .maxTokens(16000L)
-            .system(SYSTEM_PROMPT)
+            .system(SYSTEM_PROMPT + catalogueNames)
             .outputConfig(
                 OutputConfig.builder()
                     .effort(OutputConfig.Effort.MEDIUM)
@@ -231,24 +241,34 @@ class MealAnalyzer(private val context: Context) {
             нет, верни пустой список items.
         """.trimIndent()
 
-        /** Maps ML Kit's English labels to catalogue search terms (Russian). */
-        val LABEL_QUERIES: Map<String, String> = mapOf(
-            "pizza" to "пицца", "bread" to "хлеб", "cake" to "печенье", "cookie" to "печенье",
-            "fruit" to "яблоко", "apple" to "яблоко", "banana" to "банан", "orange" to "апельсин",
-            "strawberry" to "клубника", "grape" to "виноград", "vegetable" to "салат из свежих овощей",
-            "salad" to "салат", "egg" to "яйцо", "meat" to "говядина", "steak" to "стейк",
-            "chicken" to "куриная грудка", "fish" to "лосось", "seafood" to "креветки", "shrimp" to "креветки",
-            "sushi" to "суши", "noodle" to "лапша", "pasta" to "паста", "spaghetti" to "спагетти",
-            "rice" to "рис", "soup" to "суп", "sandwich" to "хлеб", "hamburger" to "бургер",
-            "burger" to "бургер", "hot dog" to "сосиски", "french fries" to "картофель фри",
-            "potato" to "картофель", "cheese" to "сыр", "milk" to "молоко", "coffee" to "кофе",
-            "tea" to "чай", "juice" to "сок", "drink" to "сок", "ice cream" to "мороженое",
-            "chocolate" to "шоколад", "dessert" to "мороженое", "pancake" to "блины", "cereal" to "гранола",
-            "breakfast" to "овсяная каша", "porridge" to "каша", "berry" to "черника", "nut" to "миндаль",
-            "tomato" to "помидор", "cucumber" to "огурец", "carrot" to "морковь", "broccoli" to "брокколи",
-            "avocado" to "авокадо", "mushroom" to "шампиньоны", "corn" to "кукуруза", "bean" to "фасоль",
-            "yogurt" to "йогурт", "dumpling" to "пельмени", "pie" to "выпечка", "croissant" to "круассан",
-            "wine" to "вино", "beer" to "пиво", "lemon" to "грейпфрут", "watermelon" to "арбуз",
+        /**
+         * Maps ML Kit's English labels to exact catalogue names (Russian). Only labels
+         * specific enough to name a dish or product are listed: generic ones such as
+         * "Food", "Fruit", "Meat" or "Dessert" would turn into an arbitrary product.
+         * Targets are the ready-to-eat forms (cooked rice, not dry).
+         */
+        val LABEL_FOODS: Map<String, String> = mapOf(
+            "pizza" to "Пицца Маргарита", "bread" to "Хлеб белый пшеничный", "cookie" to "Печенье овсяное",
+            "apple" to "Яблоко", "banana" to "Банан", "orange" to "Апельсин", "strawberry" to "Клубника",
+            "grape" to "Виноград", "salad" to "Салат из свежих овощей", "egg" to "Яйцо варёное",
+            "omelette" to "Омлет", "steak" to "Стейк говяжий", "chicken" to "Куриная грудка запечённая",
+            "salmon" to "Лосось атлантический", "shrimp" to "Креветки варёные", "sushi" to "Суши ролл Калифорния",
+            "noodle" to "Лапша яичная отварная", "pasta" to "Макароны отварные", "spaghetti" to "Макароны отварные",
+            "lasagna" to "Лазанья", "rice" to "Рис белый отварной", "soup" to "Борщ",
+            "hamburger" to "Бургер с говядиной", "burger" to "Бургер с говядиной", "cheeseburger" to "Бургер с говядиной",
+            "hot dog" to "Сосиски молочные", "sausage" to "Сосиски молочные", "french fries" to "Картофель фри",
+            "potato" to "Картофель отварной", "mashed potato" to "Картофельное пюре", "cheese" to "Сыр твёрдый (российский)",
+            "milk" to "Молоко 2,5%", "coffee" to "Кофе чёрный", "cappuccino" to "Капучино", "latte" to "Латте",
+            "tea" to "Чай без сахара", "juice" to "Апельсиновый сок", "cola" to "Кола", "ice cream" to "Мороженое пломбир",
+            "chocolate" to "Шоколад молочный", "pancake" to "Блины", "cereal" to "Гранола", "granola" to "Гранола",
+            "porridge" to "Овсяная каша на воде", "oatmeal" to "Овсяная каша на воде", "blueberry" to "Черника",
+            "raspberry" to "Малина", "tomato" to "Помидор", "cucumber" to "Огурец", "carrot" to "Морковь",
+            "broccoli" to "Брокколи", "cauliflower" to "Цветная капуста", "avocado" to "Авокадо",
+            "mushroom" to "Грибы шампиньоны", "corn" to "Кукуруза консервированная", "yogurt" to "Йогурт натуральный 3,2%",
+            "dumpling" to "Пельмени", "croissant" to "Круассан", "wine" to "Вино красное сухое", "beer" to "Пиво светлое",
+            "watermelon" to "Арбуз", "melon" to "Дыня", "pineapple" to "Ананас", "mango" to "Манго", "kiwi" to "Киви",
+            "peach" to "Персик", "pear" to "Груша", "almond" to "Миндаль", "walnut" to "Грецкий орех",
+            "peanut" to "Арахис", "popcorn" to "Попкорн", "smoothie" to "Смузи банан-ягоды", "honey" to "Мёд",
         )
     }
 }

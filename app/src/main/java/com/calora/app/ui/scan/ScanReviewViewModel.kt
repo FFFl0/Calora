@@ -82,7 +82,7 @@ class ScanReviewViewModel(private val c: AppContainer, private val userId: Strin
                     stage = Stage.NUTRITION
                     res.items.forEach { d ->
                         // Prefer catalogue values when a close match exists; keep model grams.
-                        val match = c.foods.searchLocal(d.name, userId).firstOrNull { closeEnough(it.name, d.name) }
+                        val match = catalogueMatch(d)
                         items += ReviewItem(
                             name = match?.name ?: d.name, grams = Fmt.grams(d.grams),
                             per100 = match?.let { Macros(it.kcal100, it.protein100, it.fat100, it.carbs100) }
@@ -97,8 +97,8 @@ class ScanReviewViewModel(private val c: AppContainer, private val userId: Strin
                     stage = Stage.PORTION
                     val seen = mutableSetOf<String>()
                     for ((label, conf) in labels) {
-                        val q = MealAnalyzer.LABEL_QUERIES[label.lowercase()] ?: continue
-                        val f = c.foods.searchLocal(q, userId).firstOrNull() ?: continue
+                        val name = MealAnalyzer.LABEL_FOODS[label.lowercase()] ?: continue
+                        val f = c.foods.searchLocal(name, userId).firstOrNull { norm(it.name) == norm(name) } ?: continue
                         if (!seen.add(f.id)) continue
                         items += ReviewItem(name = f.name, grams = Fmt.grams(f.servingG), per100 = f.macros(), confidence = conf.toDouble(), foodId = f.id)
                         if (items.size >= 4) break
@@ -154,11 +154,28 @@ class ScanReviewViewModel(private val c: AppContainer, private val userId: Strin
 
     private fun FoodEntity.macros() = Macros(kcal100, protein100, fat100, carbs100)
 
-    private fun closeEnough(a: String, b: String): Boolean {
-        val x = a.lowercase().replace('ё', 'е'); val y = b.lowercase().replace('ё', 'е')
-        if (x == y || x.startsWith(y) || y.startsWith(x)) return true
-        val wa = x.split(' ').filter { it.length > 2 }.toSet(); val wb = y.split(' ').filter { it.length > 2 }.toSet()
-        if (wa.isEmpty() || wb.isEmpty()) return false
-        return wa.intersect(wb).size.toDouble() / minOf(wa.size, wb.size) >= 0.99
+    private fun norm(s: String) = s.lowercase().replace('ё', 'е').trim()
+
+    /**
+     * Catalogue food for a model-detected item, or null to keep the model's own values.
+     * Guards against the matches that used to skew totals: a bare "Рис" landing on dry
+     * rice, "Куриная грудка" on raw breast — and, as a last check, any match whose
+     * energy differs too much from what the model estimated for the cooked food.
+     */
+    private suspend fun catalogueMatch(d: com.calora.app.data.ai.DetectedItem): FoodEntity? {
+        val want = norm(d.name)
+        val words = want.split(' ', ',', '(', ')').filter { it.length > 2 }
+        if (words.isEmpty()) return null
+        val rawMarkers = setOf("сухой", "сухая", "сухие", "сырой", "сырая", "сырое", "хлопья", "мука")
+        val pool = (c.foods.searchLocal(want, userId) + c.foods.searchLocal(words.first(), userId))
+            .distinctBy { it.id }
+            .filter { it.source == com.calora.app.data.db.FoodSource.SEED || it.source == com.calora.app.data.db.FoodSource.RECIPE || it.source == com.calora.app.data.db.FoodSource.CUSTOM }
+        val match = pool.firstOrNull { norm(it.name) == want } ?: pool.filter { f ->
+            val n = norm(f.name)
+            words.all { it in n } &&
+                rawMarkers.none { m -> m in n.split(' ') && m !in want.split(' ') }
+        }.minByOrNull { it.name.length } ?: return null
+        val ratio = if (d.kcal100 > 0) match.kcal100 / d.kcal100 else 1.0
+        return match.takeIf { d.kcal100 <= 0 || ratio in 0.6..1.6 }
     }
 }
