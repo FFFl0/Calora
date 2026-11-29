@@ -67,7 +67,7 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
             dish.copy(
                 kcal100 = parts.sumOf { it.total.kcal } * k, protein100 = parts.sumOf { it.total.protein } * k,
                 fat100 = parts.sumOf { it.total.fat } * k, carbs100 = parts.sumOf { it.total.carbs } * k,
-                servingG = r.servingG, imageUrl = r.photoUri, updatedAt = now,
+                servingG = r.servingG, imageUrl = dish.imageUrl ?: r.photoUri, updatedAt = now,
             )
         }
         foods.upsertAll(updated)
