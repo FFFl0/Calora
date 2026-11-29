@@ -775,12 +775,7 @@
    "Собирайте слоями: листы, болоньезе, бешамель, моцарелла.",
    "Посыпьте пармезаном и запекайте 40 минут при 180 °C."
   ],
-  "photo": "dishes/lasagna.jpg",
-  "credit": {
-   "author": "Breville USA",
-   "license": "CC BY 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Meaty_Lasagna_8of8_(8736299782).jpg"
-  }
+  "photo": "dishes/lasagna.jpg"
  },
  {
   "id": "goulash",
@@ -825,12 +820,7 @@
    "Всыпьте муку, добавьте томатную пасту и воду.",
    "Тушите под крышкой 1–1,5 часа до мягкости."
   ],
-  "photo": "dishes/goulash.jpg",
-  "credit": {
-   "author": "Hu Totya",
-   "license": "CC BY-SA 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Hungarian_goulash_soup.jpg"
-  }
+  "photo": "dishes/goulash.jpg"
  },
  {
   "id": "veg_stew",
@@ -879,12 +869,7 @@
    "Положите кабачок и помидоры.",
    "Тушите под крышкой 20 минут."
   ],
-  "photo": "dishes/veg_stew.jpg",
-  "credit": {
-   "author": "pelican from Tokyo, Japan",
-   "license": "CC BY-SA 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Vegetable_Stew_(6340799936).jpg"
-  }
+  "photo": "dishes/veg_stew.jpg"
  },
  {
   "id": "pizza",
@@ -925,12 +910,7 @@
    "Смажьте томатным соусом, выложите помидоры и моцареллу.",
    "Выпекайте 10–12 минут при максимальной температуре духовки."
   ],
-  "photo": "dishes/pizza.jpg",
-  "credit": {
-   "author": "Mario56",
-   "license": "CC BY-SA 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG"
-  }
+  "photo": "dishes/pizza.jpg"
  },
  {
   "id": "burger",
@@ -979,12 +959,7 @@
    "Подсушите булочку на сковороде.",
    "Соберите бургер с соусами и овощами."
   ],
-  "photo": "dishes/burger.jpg",
-  "credit": {
-   "author": "Len Rizzi (photographer)",
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:NCI_Visuals_Food_Hamburger.jpg"
-  }
+  "photo": "dishes/burger.jpg"
  },
  {
   "id": "shawarma",
@@ -1033,12 +1008,7 @@
    "Выложите на лаваш соус, капусту, овощи и курицу.",
    "Плотно сверните и подрумяньте на сухой сковороде."
   ],
-  "photo": "dishes/shawarma.jpg",
-  "credit": {
-   "author": "Andy Li",
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Chicken_Shawarma_Wrap_-_Lavash_2024-09-11.jpg"
-  }
+  "photo": "dishes/shawarma.jpg"
  },
  {
   "id": "california_roll",
@@ -1079,12 +1049,7 @@
    "Сверните ролл с помощью коврика.",
    "Нарежьте на 8 кусочков мокрым ножом."
   ],
-  "photo": "dishes/california_roll.jpg",
-  "credit": {
-   "author": "Tim Reckmann from Hamm, Deutschland",
-   "license": "CC BY 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:California_Sushi_mit_Kaviar_(26545022496).jpg"
-  }
+  "photo": "dishes/california_roll.jpg"
  },
  {
   "id": "mashed_potatoes",
@@ -1112,12 +1077,7 @@
    "Слейте воду.",
    "Добавьте горячее молоко и масло, разомните до однородности."
   ],
-  "photo": "dishes/mashed_potatoes.jpg",
-  "credit": {
-   "author": "Renee Comet (photographer)",
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:MashedPotatoes.jpg"
-  }
+  "photo": "dishes/mashed_potatoes.jpg"
  },
  {
   "id": "smoothie",
@@ -1148,12 +1108,7 @@
    "Сложите всё в блендер.",
    "Пробейте до однородности и сразу подавайте."
   ],
-  "photo": "dishes/smoothie.jpg",
-  "credit": {
-   "author": "Ourlibrary",
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Banana_Smoothie.jpg"
-  }
+  "photo": "dishes/smoothie.jpg"
  },
  {
   "id": "syrniki",
@@ -1189,12 +1144,7 @@
    "Вмешайте муку, сформуйте шайбы.",
    "Обжарьте на масле по 3 минуты с каждой стороны."
   ],
-  "photo": "dishes/syrniki.jpg",
-  "credit": {
-   "author": "Tatyana Morozyuk, color processing by Off-shell",
-   "license": "CC BY-SA 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Syrniki6.jpg"
-  }
+  "photo": "dishes/syrniki.jpg"
  },
  {
   "id": "bliny",
@@ -1231,12 +1181,7 @@
    "Дайте тесту постоять 15 минут.",
    "Жарьте тонкие блины на горячей сковороде."
   ],
-  "photo": "dishes/bliny.jpg",
-  "credit": {
-   "author": "Deror_avi",
-   "license": "CC BY-SA 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Singer_Caf%C3%A9_-_Blini_with_sour_cream_and_red_caviar_IMG_3423.JPG"
-  }
+  "photo": "dishes/bliny.jpg"
  },
  {
   "id": "omelette",
@@ -1264,12 +1209,7 @@
    "Растопите масло на сковороде.",
    "Готовьте под крышкой на слабом огне 5–6 минут."
   ],
-  "photo": "dishes/omelette.jpg",
-  "credit": {
-   "author": "MaedaAkihiko",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Omelette-Plate.jpg"
-  }
+  "photo": "dishes/omelette.jpg"
  },
  {
   "id": "oatmeal",
@@ -1293,12 +1233,7 @@
    "Всыпьте хлопья и варите 5 минут, помешивая.",
    "Дайте постоять 2 минуты под крышкой."
   ],
-  "photo": "dishes/oatmeal.jpg",
-  "credit": {
-   "author": "Bodhi Peace",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Cooked_oatmeal_in_bowl_3.jpg"
-  }
+  "photo": "dishes/oatmeal.jpg"
  },
  {
   "id": "chicken_cutlet",
@@ -1339,12 +1274,7 @@
    "Сформуйте котлеты.",
    "Обжарьте по 4–5 минут с каждой стороны."
   ],
-  "photo": "dishes/chicken_cutlet.jpg",
-  "credit": {
-   "author": "Aw58",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Kotlety_z_piersi_kurczaka_-_2024.02_.11.jpg"
-  }
+  "photo": "dishes/chicken_cutlet.jpg"
  },
  {
   "id": "beef_cutlet",
@@ -1385,11 +1315,6 @@
    "Сформуйте котлеты.",
    "Обжарьте до готовности, по 5 минут с каждой стороны."
   ],
-  "photo": "dishes/beef_cutlet.jpg",
-  "credit": {
-   "author": "Jacek Halicki",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:2023_Kotlety_mielone.jpg"
-  }
+  "photo": "dishes/beef_cutlet.jpg"
  }
 ]
