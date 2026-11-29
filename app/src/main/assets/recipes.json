@@ -51,12 +51,7 @@
    "Добавьте в бульон картофель и капусту, через 10 минут — свёклу и зажарку.",
    "Варите ещё 10 минут, посолите и дайте настояться."
   ],
-  "photo": "dishes/borscht.jpg",
-  "credit": {
-   "author": "Calgary Reviews from Calgary, Canada",
-   "license": "CC BY 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:A_bowl_of_Borscht_soup,_made_from_beets_-_20130420-051-of-365_(8666575157).jpg"
-  }
+  "photo": "dishes/borscht.jpg"
  },
  {
   "id": "shchi",
@@ -101,12 +96,7 @@
    "Через 10 минут — нашинкованную капусту.",
    "Обжарьте лук с морковью и добавьте в суп, варите до мягкости капусты."
   ],
-  "photo": "dishes/shchi.jpg",
-  "credit": {
-   "author": "Ostolob",
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B8_%D0%B7%D0%B8%D0%BC%D0%BD%D0%B8%D0%B5.jpg"
-  }
+  "photo": "dishes/shchi.jpg"
  },
  {
   "id": "chicken_noodle",
@@ -151,12 +141,7 @@
    "Положите в бульон картофель, морковь и лук, варите 10 минут.",
    "Верните курицу, добавьте лапшу и укроп, прогрейте 3 минуты."
   ],
-  "photo": "dishes/chicken_noodle.jpg",
-  "credit": {
-   "author": "Nichijyou123",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Chicken_Noodle_Soup_US.jpg"
-  }
+  "photo": "dishes/chicken_noodle.jpg"
  },
  {
   "id": "pumpkin_soup",
@@ -201,12 +186,7 @@
    "Варите 20 минут до мягкости.",
    "Пробейте блендером, влейте сливки и прогрейте."
   ],
-  "photo": "dishes/pumpkin_soup.jpg",
-  "credit": {
-   "author": "Bigvai Muhoti",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Soup_made_of_pumpkin.jpg"
-  }
+  "photo": "dishes/pumpkin_soup.jpg"
  },
  {
   "id": "solyanka",
@@ -263,12 +243,7 @@
    "Нарежьте колбасу, ветчину и сосиски соломкой.",
    "Соедините всё в бульоне, варите 10 минут, добавьте оливки."
   ],
-  "photo": "dishes/solyanka.jpg",
-  "credit": {
-   "author": "Roland Geider (Ogre)",
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Soljanka_with_olives.jpg"
-  }
+  "photo": "dishes/solyanka.jpg"
  },
  {
   "id": "plov",
@@ -313,12 +288,7 @@
    "Выложите промытый рис ровным слоем, залейте водой на 1,5 см выше.",
    "Воткните головку чеснока, томите под крышкой 25 минут."
   ],
-  "photo": "dishes/plov.jpg",
-  "credit": {
-   "author": "Ekrem Canli",
-   "license": "CC BY-SA 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Plov_Tashkent.jpg"
-  }
+  "photo": "dishes/plov.jpg"
  },
  {
   "id": "pelmeni",
@@ -355,12 +325,7 @@
    "Раскатайте тесто, вырежьте кружки и слепите пельмени.",
    "Варите в подсоленной воде 7 минут после всплытия."
   ],
-  "photo": "dishes/pelmeni.jpg",
-  "credit": {
-   "author": "Eugene Kim @ Flickr",
-   "license": "CC BY 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Pelmeni_Russian.jpg"
-  }
+  "photo": "dishes/pelmeni.jpg"
  },
  {
   "id": "vareniki",
@@ -401,12 +366,7 @@
    "Замесите тесто, раскатайте и слепите вареники.",
    "Варите 5 минут после всплытия."
   ],
-  "photo": "dishes/vareniki.jpg",
-  "credit": {
-   "author": "DemieK07",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Varenyky_with_Potatoes_-_2026_-04.jpg"
-  }
+  "photo": "dishes/vareniki.jpg"
  },
  {
   "id": "golubtsy",
@@ -456,12 +416,7 @@
    "Обжарьте лук и морковь с томатной пастой, разведите водой.",
    "Тушите голубцы в соусе 40 минут, подавайте со сметаной."
   ],
-  "photo": "dishes/golubtsy.jpg",
-  "credit": {
-   "author": "Nafisathallah",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Golubtsy_kubis_gulung_3.jpg"
-  }
+  "photo": "dishes/golubtsy.jpg"
  },
  {
   "id": "olivier",
@@ -506,12 +461,7 @@
    "Добавьте горошек.",
    "Заправьте майонезом непосредственно перед подачей."
   ],
-  "photo": "dishes/olivier.jpg",
-  "credit": {
-   "author": "HOBOPOCC",
-   "license": "CC BY-SA 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Olivier_Russian_salad_made_to_the_Hermitage_restaurant_recipe.jpg"
-  }
+  "photo": "dishes/olivier.jpg"
  },
  {
   "id": "caesar",
@@ -552,12 +502,7 @@
    "Смешайте салат с соусом, выложите курицу и черри.",
    "Посыпьте сухариками и тёртым пармезаном."
   ],
-  "photo": "dishes/caesar.jpg",
-  "credit": {
-   "author": "Telluride",
-   "license": "CC BY-SA 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Caesar-salad.jpg"
-  }
+  "photo": "dishes/caesar.jpg"
  },
  {
   "id": "greek_salad",
@@ -602,12 +547,7 @@
    "Выложите сверху фету кубиками.",
    "Полейте оливковым маслом."
   ],
-  "photo": "dishes/greek_salad.jpg",
-  "credit": {
-   "author": "Armineaghayan",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Greek_Salad_from_Thessaloniki.jpg"
-  }
+  "photo": "dishes/greek_salad.jpg"
  },
  {
   "id": "vinegret",
@@ -652,12 +592,7 @@
    "Свёклу заправьте маслом отдельно, чтобы она не окрасила всё.",
    "Соедините, добавьте горошек и лук."
   ],
-  "photo": "dishes/vinegret.jpg",
-  "credit": {
-   "author": "Loyna (original image) ; processed by Off-shell",
-   "license": "CC BY-SA 2.5",
-   "source": "https://commons.wikimedia.org/wiki/File:Vinegret_cleaned.jpg"
-  }
+  "photo": "dishes/vinegret.jpg"
  },
  {
   "id": "veg_salad",
@@ -697,12 +632,7 @@
    "Добавьте рубленый укроп.",
    "Посолите и заправьте маслом перед подачей."
   ],
-  "photo": "dishes/veg_salad.jpg",
-  "credit": {
-   "author": "Daderot",
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Tomato_and_cucumber_salad_-_Boston,_MA.jpg"
-  }
+  "photo": "dishes/veg_salad.jpg"
  },
  {
   "id": "carbonara",
@@ -739,12 +669,7 @@
    "Взбейте яйца с тёртым пармезаном.",
    "Смешайте горячую пасту с беконом, снимите с огня и быстро вмешайте яичную смесь."
   ],
-  "photo": "dishes/carbonara.jpg",
-  "credit": {
-   "author": "Mattes Boch (Mboch on English Wikipedia)",
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Spaghetti_alla_Carbonara.jpg"
-  }
+  "photo": "dishes/carbonara.jpg"
  },
  {
   "id": "bolognese",
@@ -793,12 +718,7 @@
    "Вмешайте томатную пасту и помидоры, томите 30 минут.",
    "Смешайте с отваренными спагетти, посыпьте пармезаном."
   ],
-  "photo": "dishes/bolognese.jpg",
-  "credit": {
-   "author": "Andy Li",
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Spaghetti_Bolognese_-_Figaros,_Brighton_2023-10-06.jpg"
-  }
+  "photo": "dishes/bolognese.jpg"
  },
  {
   "id": "lasagna",
