@@ -1,5 +1,9 @@
 package com.calora.app.ui.profile
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.pm.PackageManager
@@ -292,13 +296,33 @@ private fun ReminderRow(title: String, r: Reminder, enabled: Boolean, onChange: 
     }
 }
 
-// ── Claude API key ────────────────────────────────────────────────
+// ── Photo analysis: provider, API key, model ─────────────────────
 
 class AiKeyViewModel(private val c: AppContainer, private val userId: String) : ViewModel() {
-    var key by mutableStateOf(""); var saved by mutableStateOf(false); var premium by mutableStateOf(false)
-    init { viewModelScope.launch { val s = c.settings.get(userId); saved = s.claudeApiKey.isNotBlank(); premium = s.premium } }
-    fun save(onDone: () -> Unit) = viewModelScope.launch { c.settings.setClaudeKey(userId, key); onDone() }
-    fun clear() = viewModelScope.launch { c.settings.setClaudeKey(userId, ""); saved = false }
+    var provider by mutableStateOf(com.calora.app.data.ai.AiProvider.ANTHROPIC); private set
+    var key by mutableStateOf("")
+    var model by mutableStateOf("")
+    var saved by mutableStateOf(false); private set
+    var premium by mutableStateOf(false); private set
+
+    init { viewModelScope.launch { val s = c.settings.get(userId); premium = s.premium; load(s.aiProvider) } }
+
+    private suspend fun load(p: com.calora.app.data.ai.AiProvider) {
+        provider = p; key = ""
+        saved = c.settings.aiKey(userId, p).isNotBlank()
+        model = c.settings.aiModel(userId, p)
+    }
+
+    fun select(p: com.calora.app.data.ai.AiProvider) = viewModelScope.launch { load(p) }
+
+    fun save(onDone: () -> Unit) = viewModelScope.launch {
+        if (key.isNotBlank()) c.settings.setAiKey(userId, provider, key)
+        c.settings.setAiModel(userId, provider, model.ifBlank { provider.defaultModel })
+        c.settings.setAiProvider(userId, provider)
+        onDone()
+    }
+
+    fun clear() = viewModelScope.launch { c.settings.setAiKey(userId, provider, ""); saved = false }
 }
 
 @Composable
@@ -306,21 +330,46 @@ fun AiKeyScreen(nav: NavHostController) {
     val uid = LocalUserId.current
     val vm = appViewModel(key = "ai-$uid") { AiKeyViewModel(it, uid) }
     var err by remember { mutableStateOf<String?>(null) }
-    Page("Анализ фото", "Анализ фото с Claude", onBack = { nav.popBackStack() },
-        lede = "Анализ по фото отправляет фото блюда модели Claude и получает разбор по компонентам с оценкой массы. Нужен Premium и ключ Anthropic API.",
+    val col = Calora.colors
+    Page("Анализ фото", "Нейросеть и API-ключ", onBack = { nav.popBackStack() },
+        lede = "Фото блюда отправляется выбранной нейросети, она возвращает состав с оценкой массы. Нужен Premium и ваш API-ключ одного из сервисов.",
         bottom = {
-            CaloraButton("Сохранить ключ", {
-                if (!vm.key.trim().startsWith("sk-ant-")) err = "Ключ Anthropic начинается с «sk-ant-»" else vm.save { nav.popBackStack() }
-            }, Modifier.fillMaxWidth(), enabled = vm.key.isNotBlank())
+            CaloraButton("Сохранить", {
+                if (vm.key.isBlank() && !vm.saved) err = "Введите ключ" else vm.save { nav.popBackStack() }
+            }, Modifier.fillMaxWidth())
         }) {
-        if (!vm.premium) { NoteBlock("Режим доступен в Premium. Ключ можно сохранить заранее."); Spacer(Modifier.height(Space.l)) }
-        LineField(vm.key, { vm.key = it.trim(); err = null }, "API-ключ", placeholder = if (vm.saved) "•••• сохранён" else "sk-ant-…", password = true, error = err)
+        if (!vm.premium) { NoteBlock("Анализ по фото доступен в Premium. Ключ можно сохранить заранее."); Spacer(Modifier.height(Space.l)) }
+        Kicker("Сервис")
+        Spacer(Modifier.height(6.dp))
+        com.calora.app.data.ai.AiProvider.entries.forEach { p ->
+            val sel = p == vm.provider
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().clickable { err = null; vm.select(p) }.padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(18.dp).border(2.dp, if (sel) col.tomato else col.inkMute, androidx.compose.foundation.shape.CircleShape).padding(4.dp)
+                        .background(if (sel) col.tomato else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.CircleShape),
+                )
+                Spacer(Modifier.width(12.dp))
+                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                    Text(p.title, style = Calora.type.bodyStrong, color = col.ink)
+                    Text(p.subtitle + " · ключ на " + p.keySite, style = Calora.type.small, color = col.inkMute)
+                }
+            }
+            Hairline()
+        }
+        Spacer(Modifier.height(Space.l))
+        LineField(vm.key, { vm.key = it.trim(); err = null }, "API-ключ ${vm.provider.title}", placeholder = if (vm.saved) "•••• сохранён" else vm.provider.keyHint, password = true, error = err)
+        Spacer(Modifier.height(Space.m))
+        LineField(vm.model, { vm.model = it.trim() }, "Модель", placeholder = vm.provider.defaultModel)
+        Text("Должна понимать изображения. По умолчанию: ${vm.provider.defaultModel}", style = Calora.type.small, color = col.inkMute)
         Spacer(Modifier.height(Space.l))
         if (vm.saved) TextAction("Удалить сохранённый ключ", onClick = vm::clear)
         Spacer(Modifier.height(Space.l))
         Text(
-            "Ключ хранится только на этом устройстве и не синхронизируется. Фото отправляется в Anthropic лишь в момент анализа. Результат — оценка: вы всегда проверяете и правите его перед записью.",
-            style = Calora.type.small, color = Calora.colors.inkMute,
+            "Ключ хранится только на этом устройстве и не синхронизируется. Фото отправляется выбранному сервису лишь в момент анализа. Результат — оценка: вы всегда проверяете и правите его перед записью.",
+            style = Calora.type.small, color = col.inkMute,
         )
     }
 }

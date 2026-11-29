@@ -44,8 +44,9 @@ Calora is an Android food diary. It counts calories and protein/fat/carbs (БЖ�
 * **Targets.** Mifflin–St Jeor × activity factor. The goal adjusts this by −20 % / 0 / +12 %, with a floor of 1200/1500 kcal. Protein is 1.5–1.8 g/kg, fat 28 % of energy and carbohydrates take the rest. Automatic norms are recalculated with every weigh-in. Manual norms stay fixed until you reset them.
 * **Diary entries.** Each entry stores a copy of the product's per-100 g values, so editing the catalogue doesn't rewrite history.
 * **Recipes.** Values per 100 g = sum of the ingredients ÷ the weight of the finished dish. Cooking loss is taken into account.
-* **Photo analysis** (Premium only)
-  * Claude (`claude-opus-5-5`, structured JSON output) returns components with gram estimates. Close matches from the catalogue replace the model's values. Server-side refusal fallback is enabled (`fallbacks: "default"`).
+* **Photo analysis** (Premium only, with the user's own API key)
+  * Providers: Claude (Anthropic SDK, `claude-opus-5-5` by default, server-side refusal fallback `fallbacks: "default"`), OpenAI and OpenRouter (Chat Completions with a strict JSON schema; OpenRouter retries without it for models that don't support it), Google Gemini (`generateContent`, JSON response). The model is editable per provider.
+  * Close matches from the catalogue replace the model's per-100 g values.
   * The result goes through a review screen and is saved as `estimated = true`.
 * **Data.**
   * Room is the source of truth and every row is tied to `userId`. Writes mark rows dirty.
@@ -88,7 +89,7 @@ Create the subscriptions in Play Console with IDs `calora_premium_monthly` and `
 data/db        Room: entities, DAOs, database
 data/prefs     DataStore: session and per-user settings
 data/remote    Retrofit: Open Food Facts, Supabase
-data/ai        MealAnalyzer: Claude vision
+data/ai        MealAnalyzer: Claude, OpenAI, Gemini, OpenRouter
 data/repo      Repositories: auth, foods, diary, weight, profile, recipes, sync
 domain         Calculations: targets, formatting, achievements
 billing        Google Play Billing

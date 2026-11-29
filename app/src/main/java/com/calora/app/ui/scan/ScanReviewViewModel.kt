@@ -65,12 +65,11 @@ class ScanReviewViewModel(private val c: AppContainer, private val userId: Strin
                 stage = Stage.IMAGE
                 val uri = Uri.parse(photoUri)
                 val settings = c.settings.get(userId)
-                premium = settings.premium; hasKey = settings.claudeApiKey.isNotBlank()
+                premium = settings.premium; hasKey = settings.aiApiKey.isNotBlank()
                 if (!premium) throw AnalysisException("Анализ по фото доступен в Premium")
-                if (!hasKey) throw AnalysisException("Добавьте ключ Claude API в профиле, чтобы включить анализ по фото")
-                val key = settings.claudeApiKey
+                if (!hasKey) throw AnalysisException("Добавьте API-ключ в профиле, чтобы включить анализ по фото")
                 stage = Stage.DETECT
-                val res = c.analyzer.analyzeWithClaude(uri, key, hint)
+                val res = c.analyzer.analyze(uri, settings.aiProvider, settings.aiApiKey, settings.aiModel, hint)
                 stage = Stage.PORTION
                 dish = res.dish
                 notes = res.notes.takeIf { it.isNotBlank() }

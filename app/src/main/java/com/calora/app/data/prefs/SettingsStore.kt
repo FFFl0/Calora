@@ -28,7 +28,10 @@ data class UserSettings(
     val dinner: Reminder = Reminder(true, 19 * 60),
     val weighIn: Reminder = Reminder(false, 8 * 60),
     val summary: Reminder = Reminder(false, 21 * 60 + 30),
-    val claudeApiKey: String = "",
+    val aiProvider: com.calora.app.data.ai.AiProvider = com.calora.app.data.ai.AiProvider.ANTHROPIC,
+    /** Key and model for [aiProvider]; keys are stored per provider. */
+    val aiApiKey: String = "",
+    val aiModel: String = aiProvider.defaultModel,
     val premium: Boolean = false,
     val premiumUntil: Long = 0,
     val lastSyncAt: Long = 0,
@@ -83,7 +86,9 @@ class SettingsStore(private val context: Context) {
             dinner = rem("r.dinner", d.dinner),
             weighIn = rem("r.weigh", d.weighIn),
             summary = rem("r.summary", d.summary),
-            claudeApiKey = p[s(uid, "claudeKey")] ?: "",
+            aiProvider = com.calora.app.data.ai.AiProvider.of(p[s(uid, "aiProvider")]),
+            aiApiKey = p[s(uid, aiKeyPref(com.calora.app.data.ai.AiProvider.of(p[s(uid, "aiProvider")])))] ?: "",
+            aiModel = com.calora.app.data.ai.AiProvider.of(p[s(uid, "aiProvider")]).let { pr -> p[s(uid, "aiModel.${pr.id}")]?.takeIf { it.isNotBlank() } ?: pr.defaultModel },
             premium = p[b(uid, "premium")] ?: false,
             premiumUntil = p[l(uid, "premiumUntil")] ?: 0,
             lastSyncAt = p[l(uid, "lastSync")] ?: 0,
@@ -101,7 +106,13 @@ class SettingsStore(private val context: Context) {
         it[b(uid, "${key.pref}.on")] = r.enabled
         it[i(uid, "${key.pref}.min")] = r.minuteOfDay
     }
-    suspend fun setClaudeKey(uid: String, key: String) = ds.edit { it[s(uid, "claudeKey")] = key.trim() }
+    /** Anthropic keeps its original preference name so existing keys survive the update. */
+    private fun aiKeyPref(p: com.calora.app.data.ai.AiProvider) = if (p == com.calora.app.data.ai.AiProvider.ANTHROPIC) "claudeKey" else "aiKey.${p.id}"
+    suspend fun aiKey(uid: String, p: com.calora.app.data.ai.AiProvider) = ds.data.first()[s(uid, aiKeyPref(p))] ?: ""
+    suspend fun aiModel(uid: String, p: com.calora.app.data.ai.AiProvider) = ds.data.first()[s(uid, "aiModel.${p.id}")]?.takeIf { it.isNotBlank() } ?: p.defaultModel
+    suspend fun setAiProvider(uid: String, p: com.calora.app.data.ai.AiProvider) = ds.edit { it[s(uid, "aiProvider")] = p.id }
+    suspend fun setAiKey(uid: String, p: com.calora.app.data.ai.AiProvider, key: String) = ds.edit { it[s(uid, aiKeyPref(p))] = key.trim() }
+    suspend fun setAiModel(uid: String, p: com.calora.app.data.ai.AiProvider, model: String) = ds.edit { it[s(uid, "aiModel.${p.id}")] = model.trim() }
     suspend fun setPremium(uid: String, active: Boolean, until: Long) = ds.edit {
         it[b(uid, "premium")] = active; it[l(uid, "premiumUntil")] = until
     }

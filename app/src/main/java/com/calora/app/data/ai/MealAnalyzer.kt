@@ -27,6 +27,20 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.time.Duration
+import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /** One component the analyser believes is on the plate. Values are estimates. */
 @Serializable
@@ -49,7 +63,10 @@ data class MealAnalysis(
     val notes: String = "",
 )
 
-class AnalysisException(message: String) : Exception(message)
+open class AnalysisException(message: String) : Exception(message)
+
+/** HTTP 400 from a provider — e.g. a model that doesn't support the requested output format. */
+private class BadRequestException(message: String) : AnalysisException(message)
 
 /**
  * Photo meal analysis via Claude vision (Premium, needs the user's API key): returns a
@@ -69,9 +86,29 @@ class MealAnalyzer(private val context: Context) {
             "учитывая состояние: «отварной», а не «сухой», если продукт приготовлен): " + names.joinToString("; ")
     }
 
-    suspend fun analyzeWithClaude(uri: Uri, apiKey: String, hint: String?): MealAnalysis = withContext(Dispatchers.IO) {
-        if (apiKey.isBlank()) throw AnalysisException("Добавьте ключ Claude API в профиле, чтобы включить анализ по фото")
+    /** Analyses the photo with the chosen provider; values are estimates for the review step. */
+    suspend fun analyze(uri: Uri, provider: AiProvider, apiKey: String, model: String, hint: String?): MealAnalysis = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank()) throw AnalysisException("Добавьте API-ключ в профиле, чтобы включить анализ по фото")
         val b64 = encodeJpeg(loadBitmap(uri, 1280))
+        val ask = buildString {
+            append("Разбери блюдо на фото на компоненты и оцени массу каждого.")
+            if (!hint.isNullOrBlank()) append(" Уточнение от пользователя: ").append(hint.trim())
+        }
+        val text = when (provider) {
+            AiProvider.ANTHROPIC -> claude(b64, apiKey, model.ifBlank { MODEL }, ask)
+            AiProvider.OPENAI -> openAiCompatible(OPENAI_URL, b64, apiKey, model, ask, provider)
+            AiProvider.OPENROUTER -> openAiCompatible(OPENROUTER_URL, b64, apiKey, model, ask, provider)
+            AiProvider.GEMINI -> gemini(b64, apiKey, model, ask)
+        }
+        val parsed = runCatching { Network.json.decodeFromString(MealAnalysis.serializer(), extractJson(text)) }
+            .getOrElse { throw AnalysisException("Ответ модели не удалось разобрать. Попробуйте ещё раз или выберите другую модель") }
+        if (parsed.items.isEmpty()) throw AnalysisException("Еда на фото не найдена. Попробуйте снять ближе и при хорошем свете")
+        parsed.copy(items = parsed.items.filter { it.grams > 0 && it.kcal100 >= 0 }.map {
+            it.copy(grams = it.grams.coerceIn(1.0, 2000.0), confidence = it.confidence.coerceIn(0.0, 1.0))
+        })
+    }
+
+    private fun claude(b64: String, apiKey: String, model: String, ask: String): String {
 
         val client = AnthropicOkHttpClient.builder()
             .apiKey(apiKey)
@@ -80,7 +117,7 @@ class MealAnalyzer(private val context: Context) {
             .build()
 
         val params = MessageCreateParams.builder()
-            .model(MODEL)
+            .model(model)
             .maxTokens(16000L)
             .system(SYSTEM_PROMPT + catalogueNames)
             .outputConfig(
@@ -100,14 +137,7 @@ class MealAnalyzer(private val context: Context) {
                             Base64ImageSource.builder().mediaType(Base64ImageSource.MediaType.IMAGE_JPEG).data(b64).build()
                         ).build()
                     ),
-                    ContentBlockParam.ofText(
-                        TextBlockParam.builder().text(
-                            buildString {
-                                append("Разбери блюдо на фото на компоненты и оцени массу каждого.")
-                                if (!hint.isNullOrBlank()) append(" Уточнение от пользователя: ").append(hint.trim())
-                            }
-                        ).build()
-                    ),
+                    ContentBlockParam.ofText(TextBlockParam.builder().text(ask).build()),
                 )
             )
             .build()
@@ -128,13 +158,135 @@ class MealAnalyzer(private val context: Context) {
 
         if (message.stopReason().orElse(null) == StopReason.REFUSAL)
             throw AnalysisException("Не удалось проанализировать это изображение")
-        val text = message.content().mapNotNull { it.text().orElse(null)?.text() }.joinToString("")
-        val parsed = runCatching { Network.json.decodeFromString(MealAnalysis.serializer(), text) }
-            .getOrElse { throw AnalysisException("Ответ модели не удалось разобрать. Попробуйте ещё раз") }
-        if (parsed.items.isEmpty()) throw AnalysisException("Еда на фото не найдена. Попробуйте снять ближе и при хорошем свете")
-        parsed.copy(items = parsed.items.filter { it.grams > 0 && it.kcal100 >= 0 }.map {
-            it.copy(grams = it.grams.coerceIn(1.0, 2000.0), confidence = it.confidence.coerceIn(0.0, 1.0))
-        })
+        return message.content().mapNotNull { it.text().orElse(null)?.text() }.joinToString("")
+    }
+
+    // ── OpenAI and OpenRouter (Chat Completions) ─────────────────
+    private fun openAiCompatible(url: String, b64: String, apiKey: String, model: String, ask: String, provider: AiProvider): String =
+        try {
+            openAiCompatible(url, b64, apiKey, model, ask, provider, strictSchema = true)
+        } catch (e: BadRequestException) {
+            // Not every OpenRouter model accepts json_schema: retry with the schema in the prompt.
+            if (provider != AiProvider.OPENROUTER) throw e
+            openAiCompatible(url, b64, apiKey, model, ask + "\n\nОтветь только JSON по схеме: " + jsonSchema(), provider, strictSchema = false)
+        }
+
+    private fun openAiCompatible(url: String, b64: String, apiKey: String, model: String, ask: String, provider: AiProvider, strictSchema: Boolean): String {
+        val body = buildJsonObject {
+            put("model", model)
+            putJsonArray("messages") {
+                addJsonObject { put("role", "system"); put("content", SYSTEM_PROMPT + catalogueNames) }
+                addJsonObject {
+                    put("role", "user")
+                    putJsonArray("content") {
+                        addJsonObject { put("type", "text"); put("text", ask) }
+                        addJsonObject {
+                            put("type", "image_url")
+                            putJsonObject("image_url") { put("url", "data:image/jpeg;base64,$b64") }
+                        }
+                    }
+                }
+            }
+            if (strictSchema) putJsonObject("response_format") {
+                put("type", "json_schema")
+                putJsonObject("json_schema") { put("name", "meal_analysis"); put("strict", true); put("schema", jsonSchema()) }
+            }
+        }
+        val headers = buildMap {
+            put("Authorization", "Bearer $apiKey")
+            if (provider == AiProvider.OPENROUTER) put("X-Title", "Calora")
+        }
+        val root = post(url, headers, body, provider)
+        val choice = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject
+            ?: throw AnalysisException("Модель вернула пустой ответ")
+        val msg = choice["message"]?.jsonObject
+        msg?.get("refusal")?.jsonPrimitive?.contentOrNull?.let { throw AnalysisException("Не удалось проанализировать это изображение") }
+        return msg?.get("content")?.jsonPrimitive?.contentOrNull ?: throw AnalysisException("Модель вернула пустой ответ")
+    }
+
+    // ── Google Gemini ────────────────────────────────────────────
+    private fun gemini(b64: String, apiKey: String, model: String, ask: String): String {
+        val body = buildJsonObject {
+            putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", SYSTEM_PROMPT + catalogueNames) } } }
+            putJsonArray("contents") {
+                addJsonObject {
+                    put("role", "user")
+                    putJsonArray("parts") {
+                        addJsonObject { putJsonObject("inlineData") { put("mimeType", "image/jpeg"); put("data", b64) } }
+                        addJsonObject { put("text", ask + "\n\nОтветь только JSON по схеме: " + jsonSchema()) }
+                    }
+                }
+            }
+            putJsonObject("generationConfig") { put("responseMimeType", "application/json") }
+        }
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/${model.trim()}:generateContent"
+        val root = post(url, mapOf("x-goog-api-key" to apiKey), body, AiProvider.GEMINI)
+        val cand = root["candidates"]?.jsonArray?.firstOrNull()?.jsonObject
+            ?: throw AnalysisException("Не удалось проанализировать это изображение")
+        return cand["content"]?.jsonObject?.get("parts")?.jsonArray
+            ?.mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.contentOrNull }?.joinToString("")
+            ?.takeIf { it.isNotBlank() } ?: throw AnalysisException("Модель вернула пустой ответ")
+    }
+
+    private val http by lazy {
+        okhttp3.OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private fun post(url: String, headers: Map<String, String>, body: JsonObject, provider: AiProvider): JsonObject {
+        val req = okhttp3.Request.Builder().url(url)
+            .apply { headers.forEach { (k, v) -> header(k, v) } }
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        val (code, text) = try {
+            http.newCall(req).execute().use { it.code to it.body?.string().orEmpty() }
+        } catch (e: java.io.IOException) {
+            throw AnalysisException("Нет соединения. Анализ по фото требует интернета")
+        }
+        val root = runCatching { Network.json.parseToJsonElement(text).jsonObject }.getOrNull()
+        if (code !in 200..299) {
+            val detail = root?.get("error")?.let { e -> (e as? JsonObject)?.get("message")?.jsonPrimitive?.contentOrNull ?: (e as? JsonPrimitive)?.contentOrNull }
+            if (code == 400) throw BadRequestException("Сервис ${provider.title} отклонил запрос" + (detail?.let { ": " + it.take(160) } ?: ""))
+            throw AnalysisException(
+                when (code) {
+                    401, 403 -> "Ключ ${provider.title} не принят. Проверьте его в профиле"
+                    404 -> "Модель не найдена. Проверьте название модели в профиле"
+                    429 -> "Слишком много запросов или закончился баланс. Попробуйте позже"
+                    else -> "Сервис ${provider.title} ответил ошибкой ($code)" + (detail?.let { ": " + it.take(160) } ?: "")
+                }
+            )
+        }
+        return root ?: throw AnalysisException("Ответ модели не удалось разобрать")
+    }
+
+    /** Some models wrap JSON in a code fence or add a sentence around it. */
+    private fun extractJson(text: String): String {
+        val start = text.indexOf('{'); val end = text.lastIndexOf('}')
+        return if (start >= 0 && end > start) text.substring(start, end + 1) else text
+    }
+
+    /** The same schema as the Claude request, as plain JSON for the other providers. */
+    private fun jsonSchema(): JsonObject {
+        fun str() = buildJsonObject { put("type", "string") }
+        fun num() = buildJsonObject { put("type", "number") }
+        val itemKeys = listOf("name", "nameEn", "grams", "kcal100", "protein100", "fat100", "carbs100", "confidence")
+        val item = buildJsonObject {
+            put("type", "object")
+            putJsonObject("properties") { itemKeys.forEach { k -> put(k, if (k == "name" || k == "nameEn") str() else num()) } }
+            putJsonArray("required") { itemKeys.forEach { add(JsonPrimitive(it)) } }
+            put("additionalProperties", false)
+        }
+        return buildJsonObject {
+            put("type", "object")
+            putJsonObject("properties") {
+                put("dish", str())
+                putJsonObject("items") { put("type", "array"); put("items", item) }
+                put("notes", str())
+            }
+            putJsonArray("required") { listOf("dish", "items", "notes").forEach { add(JsonPrimitive(it)) } }
+            put("additionalProperties", false)
+        }
     }
 
     private fun schema(): JsonOutputFormat.Schema {
@@ -201,6 +353,8 @@ class MealAnalyzer(private val context: Context) {
 
     companion object {
         const val MODEL = "claude-opus-5-5"
+        private const val OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+        private const val OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
         private val SYSTEM_PROMPT = """
             Ты — модуль оценки состава блюда в приложении-дневнике питания. По фотографии ты

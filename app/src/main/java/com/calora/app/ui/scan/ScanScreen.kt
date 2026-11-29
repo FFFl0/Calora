@@ -106,7 +106,7 @@ fun ScanScreen(nav: NavHostController, date: LocalDate, meal: Meal?, initialMode
     LaunchedEffect(uid) {
         // Live, so returning from the Premium or API-key screen unlocks photo mode at once.
         container.settings.settings(uid).collect { s ->
-            photoAccess = when { !s.premium -> PhotoAccess.NO_PREMIUM; s.claudeApiKey.isBlank() -> PhotoAccess.NO_KEY; else -> PhotoAccess.OK }
+            photoAccess = when { !s.premium -> PhotoAccess.NO_PREMIUM; s.aiApiKey.isBlank() -> PhotoAccess.NO_KEY; else -> PhotoAccess.OK }
         }
     }
     val photoLocked = !barcodeMode && photoAccess != PhotoAccess.OK
@@ -310,7 +310,7 @@ private enum class PhotoAccess { OK, NO_PREMIUM, NO_KEY }
 private fun PhotoLockedPane(access: PhotoAccess, onUnlock: () -> Unit, onBarcode: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Night.copy(alpha = 0.78f)), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 420.dp).padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Kicker(if (access == PhotoAccess.NO_PREMIUM) "Premium" else "Ключ Claude API", color = PaperOnNight)
+            Kicker(if (access == PhotoAccess.NO_PREMIUM) "Premium" else "API-ключ", color = PaperOnNight)
             Spacer(Modifier.height(10.dp))
             Text(
                 "Анализ блюда по фото",
@@ -318,8 +318,8 @@ private fun PhotoLockedPane(access: PhotoAccess, onUnlock: () -> Unit, onBarcode
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                if (access == PhotoAccess.NO_PREMIUM) "Распознавание по фото доступно в Premium: Claude разбирает блюдо на компоненты и оценивает вес каждого."
-                else "Чтобы анализировать фото, добавьте ключ Claude API в профиле.",
+                if (access == PhotoAccess.NO_PREMIUM) "Распознавание по фото доступно в Premium: нейросеть разбирает блюдо на компоненты и оценивает вес каждого."
+                else "Чтобы анализировать фото, добавьте API-ключ Claude, ChatGPT, Gemini или OpenRouter в профиле.",
                 style = Calora.type.small, color = PaperOnNight.copy(alpha = 0.8f), textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(20.dp))

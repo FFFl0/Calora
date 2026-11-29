@@ -92,7 +92,7 @@ fun ScanReviewScreen(nav: NavHostController, uri: String, date: LocalDate, meal:
         Box {
             AsyncImage(uri, "Фото блюда", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(Corners.plate).background(c.sand))
             Box(Modifier.padding(10.dp).background(c.ink, Corners.control).padding(horizontal = 8.dp, vertical = 5.dp)) {
-                Text("АНАЛИЗ CLAUDE", style = Calora.type.label, color = c.paper)
+                Text("АНАЛИЗ ПО ФОТО", style = Calora.type.label, color = c.paper)
             }
         }
         Spacer(Modifier.height(Space.xl))
@@ -106,7 +106,7 @@ fun ScanReviewScreen(nav: NavHostController, uri: String, date: LocalDate, meal:
             ErrorBlock(it, onRetry = { vm.analyze() })
             Spacer(Modifier.height(Space.l))
             if (!vm.premium) CaloraButton("Открыть Premium", { nav.navigate(Routes.PREMIUM) }, Modifier.fillMaxWidth())
-            else if (!vm.hasKey) CaloraButton("Добавить ключ Claude API", { nav.navigate(Routes.AI_KEY) }, Modifier.fillMaxWidth())
+            else if (!vm.hasKey) CaloraButton("Добавить API-ключ", { nav.navigate(Routes.AI_KEY) }, Modifier.fillMaxWidth())
             if (!vm.premium || !vm.hasKey) Spacer(Modifier.height(Space.l))
         }
 

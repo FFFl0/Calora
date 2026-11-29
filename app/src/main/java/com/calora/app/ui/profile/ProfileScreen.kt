@@ -163,7 +163,7 @@ fun ProfileScreen(nav: NavHostController) {
             RuledTabs(ThemeMode.entries, s.settings.theme, vm::setTheme, { when (it) { ThemeMode.SYSTEM -> "Как в системе"; ThemeMode.LIGHT -> "Светлое"; ThemeMode.DARK -> "Тёмное" } })
             Spacer(Modifier.height(Space.m))
             NavRow(CaloraIcons.Bell, "Напоминания и уведомления", if (s.settings.notificationsEnabled) "Включены" else "Выключены") { nav.navigate(Routes.REMINDERS) }
-            NavRow(CaloraIcons.Sparkle, "Анализ фото", if (s.settings.claudeApiKey.isBlank()) "Ключ не задан" else "Ключ сохранён") { nav.navigate(Routes.AI_KEY) }
+            NavRow(CaloraIcons.Sparkle, "Анализ фото", if (s.settings.aiApiKey.isBlank()) "${s.settings.aiProvider.title} · ключ не задан" else "${s.settings.aiProvider.title} · ключ сохранён") { nav.navigate(Routes.AI_KEY) }
 
             Spacer(Modifier.height(Space.section))
             SectionHead("Данные", index = "04")
