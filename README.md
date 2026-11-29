@@ -77,11 +77,21 @@ Without these keys the app runs in local-only mode, and Profile shows sync as un
 
 ### Premium photo analysis
 
-Each user enters their own Anthropic API key in Profile → «Расширенный анализ фото». The key is stored only on the device. For a public release it's better to proxy requests through your own backend (for example a Supabase Edge Function) and not ship a key in the client.
+Each user picks a service (Claude, ChatGPT, Gemini or OpenRouter) and enters their own API key in Profile → «Анализ фото». The key is stored only on the device. For a public release it's better to proxy requests through your own backend (for example a Supabase Edge Function) and not ship a key in the client.
 
 ### Billing
 
-Create the subscriptions in Play Console with IDs `calora_premium_monthly` and `calora_premium_yearly`. Debug builds include a «Тестовый Premium» switch in Profile (7 days) for testing without Play.
+Premium is sold through two stores with the same subscription IDs, `calora_premium_monthly` and `calora_premium_yearly`. When both are available the Premium screen lets the user choose.
+
+* **Google Play.** Create the subscriptions in Play Console.
+* **RuStore** (Russian cards, SBP, SberPay; Pay SDK 11.2.0). Publish the app in RuStore Console, enable monetisation, create the subscriptions there, and add the app ID (the number in `console.rustore.ru/apps/<ID>`) to `secrets.properties`:
+  ```
+  RUSTORE_CONSOLE_APP_ID=<ID>
+  ```
+  Without it RuStore payments stay off. RuStore requires the build to be signed with the same key as the APK uploaded to RuStore Console, so test payments with a release-signed build. Bank apps return to the app through the `calorapay://` scheme.
+* VK's tracer library, which the Pay SDK depends on, is kept in `third_party/m2`, because Maven Central serves its `.aar` files only intermittently.
+
+Debug builds include a «Тестовый Premium» switch in Profile (7 days) for testing without a store.
 
 ## Architecture
 

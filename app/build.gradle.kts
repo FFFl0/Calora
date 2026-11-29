@@ -30,6 +30,10 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", "\"${secret("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${secret("SUPABASE_ANON_KEY")}\"")
+        // RuStore Pay: app ID from console.rustore.ru/apps/<ID>; empty keeps RuStore payments off.
+        buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", "\"${secret("RUSTORE_CONSOLE_APP_ID")}\"")
+        resValue("string", "rustore_console_app_id", secret("RUSTORE_CONSOLE_APP_ID"))
+        resValue("string", "rustore_pay_scheme", "calorapay")
     }
 
     buildTypes {
@@ -127,6 +131,8 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.android.billingclient:billing-ktx:7.1.1")
+    implementation(platform("ru.rustore.sdk:bom:2026.10.01"))
+    implementation("ru.rustore.sdk:pay")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

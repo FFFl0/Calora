@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) com.calora.app.billing.RuStorePay.proceedIntent(intent)
         setContent {
             val session = appViewModel { SessionViewModel(it) }
             val state by session.state.collectAsStateWithLifecycle()
@@ -38,5 +39,10 @@ class MainActivity : ComponentActivity() {
                 CaloraRoot(state)
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        com.calora.app.billing.RuStorePay.proceedIntent(intent)
     }
 }

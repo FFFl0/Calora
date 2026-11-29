@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <!-- This module was also published with a richer model, Gradle metadata,  -->
+  <!-- which should be used instead. Do not delete the following line which  -->
+  <!-- is to indicate to Gradle or any Gradle module metadata file consumer  -->
+  <!-- that they should prefer consuming it instead. -->
+  <!-- do_not_remove: published-with-gradle-metadata -->
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ru.ok.tracer</groupId>
+  <artifactId>tracer-base</artifactId>
+  <version>1.4.0</version>
+  <packaging>aar</packaging>
+  <name>ru.ok.tracer:tracer-base</name>
+  <description>Tracer is a service from OK.Tech for collecting and analyzing errors in mobile applications for iOS and Android</description>
+  <url>https://apptracer.ru/</url>
+  <licenses>
+    <license>
+      <name>Tracer's License Agreement</name>
+      <url>https://apptracer.ru/license/</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Alexander Asanov</name>
+      <email>alexander.asanov@corp.mail.ru</email>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:ssh://git@gitlab.corp.mail.ru:ok/tracer/tracer-android-sdk.git</connection>
+    <developerConnection>scm:git:ssh://git@gitlab.corp.mail.ru:ok/tracer/tracer-android-sdk.git</developerConnection>
+    <url>https://gitlab.corp.mail.ru/ok/tracer/tracer-android-sdk</url>
+  </scm>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>ru.ok.tracer</groupId>
+        <artifactId>tracer-platform</artifactId>
+        <version>1.4.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>ru.ok.tracer</groupId>
+      <artifactId>tracer-manifest</artifactId>
+      <version>1.4.0</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>javax.inject</groupId>
+      <artifactId>javax.inject</artifactId>
+      <version>1</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jetbrains.kotlin</groupId>
+      <artifactId>kotlin-stdlib-jdk8</artifactId>
+      <version>1.8.22</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>androidx.annotation</groupId>
+      <artifactId>annotation</artifactId>
+      <version>1.3.0</version>
+      <scope>runtime</scope>
+    </dependency>
+  </dependencies>
+</project>

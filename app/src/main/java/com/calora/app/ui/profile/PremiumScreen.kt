@@ -124,7 +124,7 @@ fun PremiumScreen(nav: NavHostController) {
             Row(Modifier.fillMaxWidth().background(col.oliveTint, Corners.control).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(CaloraIcons.Check, null, tint = col.olive, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Premium активен. Управлять подпиской можно в Google Play.", style = Calora.type.body, color = col.ink)
+                Text("Premium активен. Управлять подпиской можно в магазине, где она оформлена: Google Play или RuStore.", style = Calora.type.body, color = col.ink)
             }
             return@Page
         }
@@ -132,10 +132,19 @@ fun PremiumScreen(nav: NavHostController) {
             BillingUiState.Loading -> LoadingBlock("Загружаем тарифы")
             is BillingUiState.Unavailable -> ErrorBlock(b.reason)
             is BillingUiState.Ready -> {
+                val stores = b.plans.map { it.store }.distinct()
+                val shown = b.plans.filter { it.store == (selected?.store ?: stores.first()) }
+                if (stores.size > 1) {
+                    Kicker("Способ оплаты")
+                    Spacer(Modifier.height(8.dp))
+                    com.calora.app.ui.components.RuledTabs(stores, selected?.store ?: stores.first(), { st -> selected = b.plans.first { it.store == st } }, { it.title })
+                    Text("RuStore — оплата российскими картами, СБП и SberPay", style = Calora.type.small, color = col.inkMute)
+                    Spacer(Modifier.height(Space.m))
+                }
                 Kicker("Тариф")
                 Spacer(Modifier.height(8.dp))
-                b.plans.forEach { plan ->
-                    val sel = (selected ?: b.plans.first()) == plan
+                shown.forEach { plan ->
+                    val sel = (selected ?: shown.first()) == plan
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 4.dp)
                             .border(if (sel) 1.5.dp else 1.dp, if (sel) col.ink else col.rule, Corners.control)
