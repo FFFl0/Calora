@@ -101,6 +101,15 @@ fun ScanScreen(nav: NavHostController, date: LocalDate, meal: Meal?, initialMode
     var scanning by remember { mutableStateOf(true) }
     var lookup by remember { mutableStateOf<FoodRepository.BarcodeResult?>(null) }
     var cameraError by remember { mutableStateOf<String?>(null) }
+    // Photo analysis is a Premium feature (Claude); null while settings load.
+    var photoAccess by remember { mutableStateOf<PhotoAccess?>(null) }
+    LaunchedEffect(uid) {
+        // Live, so returning from the Premium or API-key screen unlocks photo mode at once.
+        container.settings.settings(uid).collect { s ->
+            photoAccess = when { !s.premium -> PhotoAccess.NO_PREMIUM; s.claudeApiKey.isBlank() -> PhotoAccess.NO_KEY; else -> PhotoAccess.OK }
+        }
+    }
+    val photoLocked = !barcodeMode && photoAccess != PhotoAccess.OK
 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch {
@@ -130,9 +139,9 @@ fun ScanScreen(nav: NavHostController, date: LocalDate, meal: Meal?, initialMode
 
     Box(Modifier.fillMaxSize().background(Night)) {
         if (!granted) {
-            PermissionPane(asked, onAsk = { permission.launch(Manifest.permission.CAMERA) }, onGallery = {
+            PermissionPane(asked, onAsk = { permission.launch(Manifest.permission.CAMERA) }, onGallery = if (photoAccess == PhotoAccess.OK) ({
                 gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, onClose = { nav.popBackStack() })
+            }) else null, onClose = { nav.popBackStack() })
             return@Box
         }
         CameraPreview(
@@ -140,6 +149,11 @@ fun ScanScreen(nav: NavHostController, date: LocalDate, meal: Meal?, initialMode
             onBarcode = ::onCode, onError = { cameraError = it },
         )
         Viewfinder(barcodeMode, busy)
+        if (photoLocked && photoAccess != null) PhotoLockedPane(
+            photoAccess!!,
+            onUnlock = { nav.navigate(if (photoAccess == PhotoAccess.NO_PREMIUM) Routes.PREMIUM else Routes.AI_KEY) },
+            onBarcode = { barcodeMode = true; scanning = true },
+        )
 
         // Top controls
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
@@ -176,11 +190,12 @@ fun ScanScreen(nav: NavHostController, date: LocalDate, meal: Meal?, initialMode
             )
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-                CaloraIconButton(CaloraIcons.Image, "Выбрать из галереи", {
+                if (!barcodeMode && !photoLocked) CaloraIconButton(CaloraIcons.Image, "Выбрать из галереи", {
                     gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }, tint = PaperOnNight, background = Color.White.copy(alpha = 0.12f), size = 52.dp)
+                else Box(Modifier.size(52.dp))
                 Spacer(Modifier.weight(1f))
-                if (!barcodeMode) Shutter(enabled = !busy) {
+                if (!barcodeMode && !photoLocked) Shutter(enabled = !busy) {
                     busy = true
                     controller.takePhoto(context, onSaved = { f ->
                         busy = false
@@ -266,7 +281,7 @@ private fun Viewfinder(barcode: Boolean, busy: Boolean) {
 }
 
 @Composable
-private fun PermissionPane(asked: Boolean, onAsk: () -> Unit, onGallery: () -> Unit, onClose: () -> Unit) {
+private fun PermissionPane(asked: Boolean, onAsk: () -> Unit, onGallery: (() -> Unit)?, onClose: () -> Unit) {
     val c = Calora.colors
     Column(Modifier.fillMaxSize().background(c.paper).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.padding(8.dp)) { CaloraIconButton(CaloraIcons.Close, "Закрыть", onClose) }
@@ -279,9 +294,38 @@ private fun PermissionPane(asked: Boolean, onAsk: () -> Unit, onGallery: () -> U
                     icon = CaloraIcons.Camera,
                 )
                 CaloraButton("Разрешить камеру", onAsk, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                CaloraButton("Выбрать фото из галереи", onGallery, Modifier.fillMaxWidth(), tone = ButtonTone.Outline)
+                if (onGallery != null) {
+                    Spacer(Modifier.height(8.dp))
+                    CaloraButton("Выбрать фото из галереи", onGallery, Modifier.fillMaxWidth(), tone = ButtonTone.Outline)
+                }
             }
+        }
+    }
+}
+
+private enum class PhotoAccess { OK, NO_PREMIUM, NO_KEY }
+
+/** Shown over the camera in photo mode when photo analysis isn't available. */
+@Composable
+private fun PhotoLockedPane(access: PhotoAccess, onUnlock: () -> Unit, onBarcode: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Night.copy(alpha = 0.78f)), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 420.dp).padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Kicker(if (access == PhotoAccess.NO_PREMIUM) "Premium" else "Ключ Claude API", color = PaperOnNight)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Анализ блюда по фото",
+                style = Calora.type.display, color = PaperOnNight, textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                if (access == PhotoAccess.NO_PREMIUM) "Распознавание по фото доступно в Premium: Claude разбирает блюдо на компоненты и оценивает вес каждого."
+                else "Чтобы анализировать фото, добавьте ключ Claude API в профиле.",
+                style = Calora.type.small, color = PaperOnNight.copy(alpha = 0.8f), textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(20.dp))
+            CaloraButton(if (access == PhotoAccess.NO_PREMIUM) "Открыть Premium" else "Добавить ключ", onUnlock, Modifier.fillMaxWidth(), tone = ButtonTone.Tomato)
+            Spacer(Modifier.height(8.dp))
+            CaloraButton("Сканировать штрихкод", onBarcode, Modifier.fillMaxWidth(), tone = ButtonTone.Outline)
         }
     }
 }

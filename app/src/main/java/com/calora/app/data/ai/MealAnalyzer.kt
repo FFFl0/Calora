@@ -22,17 +22,11 @@ import com.anthropic.models.messages.OutputConfig
 import com.anthropic.models.messages.StopReason
 import com.anthropic.models.messages.TextBlockParam
 import com.calora.app.data.remote.Network
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.label.ImageLabeling
-import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.time.Duration
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /** One component the analyser believes is on the plate. Values are estimates. */
 @Serializable
@@ -55,35 +49,14 @@ data class MealAnalysis(
     val notes: String = "",
 )
 
-enum class AnalyzerEngine { ON_DEVICE, CLAUDE }
-
 class AnalysisException(message: String) : Exception(message)
 
 /**
- * Two engines behind one interface:
- *  • ON_DEVICE — ML Kit image labelling (free, offline). Produces food *candidates*
- *    that are matched against the catalogue; portions start at a typical serving.
- *  • CLAUDE — vision model returns a structured breakdown with per-ingredient gram
- *    estimates (Premium, needs the user's API key).
- * Neither is a measurement: the UI always routes the result through a review step.
+ * Photo meal analysis via Claude vision (Premium, needs the user's API key): returns a
+ * structured breakdown with per-ingredient gram estimates. It is an estimate, not a
+ * measurement, so the UI always routes the result through a review step.
  */
 class MealAnalyzer(private val context: Context) {
-
-    // ── On-device ────────────────────────────────────────────────
-    /** Returns English food labels with confidence, most likely first. */
-    suspend fun labelOnDevice(uri: Uri): List<Pair<String, Float>> = withContext(Dispatchers.Default) {
-        val bitmap = loadBitmap(uri, 1024)
-        val labeler = ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.45f).build())
-        try {
-            suspendCancellableCoroutine { cont ->
-                labeler.process(InputImage.fromBitmap(bitmap, 0))
-                    .addOnSuccessListener { labels -> cont.resume(labels.map { it.text to it.confidence }) }
-                    .addOnFailureListener { cont.resumeWithException(AnalysisException("Не удалось распознать изображение")) }
-            }
-        } finally {
-            labeler.close()
-        }
-    }
 
     // ── Claude ───────────────────────────────────────────────────
     /** Catalogue names appended to the prompt so the model reuses them verbatim. */
@@ -97,7 +70,7 @@ class MealAnalyzer(private val context: Context) {
     }
 
     suspend fun analyzeWithClaude(uri: Uri, apiKey: String, hint: String?): MealAnalysis = withContext(Dispatchers.IO) {
-        if (apiKey.isBlank()) throw AnalysisException("Добавьте ключ Claude API в профиле, чтобы включить расширенный анализ")
+        if (apiKey.isBlank()) throw AnalysisException("Добавьте ключ Claude API в профиле, чтобы включить анализ по фото")
         val b64 = encodeJpeg(loadBitmap(uri, 1280))
 
         val client = AnthropicOkHttpClient.builder()
@@ -241,34 +214,5 @@ class MealAnalyzer(private val context: Context) {
             нет, верни пустой список items.
         """.trimIndent()
 
-        /**
-         * Maps ML Kit's English labels to exact catalogue names (Russian). Only labels
-         * specific enough to name a dish or product are listed: generic ones such as
-         * "Food", "Fruit", "Meat" or "Dessert" would turn into an arbitrary product.
-         * Targets are the ready-to-eat forms (cooked rice, not dry).
-         */
-        val LABEL_FOODS: Map<String, String> = mapOf(
-            "pizza" to "Пицца Маргарита", "bread" to "Хлеб белый пшеничный", "cookie" to "Печенье овсяное",
-            "apple" to "Яблоко", "banana" to "Банан", "orange" to "Апельсин", "strawberry" to "Клубника",
-            "grape" to "Виноград", "salad" to "Салат из свежих овощей", "egg" to "Яйцо варёное",
-            "omelette" to "Омлет", "steak" to "Стейк говяжий", "chicken" to "Куриная грудка запечённая",
-            "salmon" to "Лосось атлантический", "shrimp" to "Креветки варёные", "sushi" to "Суши ролл Калифорния",
-            "noodle" to "Лапша яичная отварная", "pasta" to "Макароны отварные", "spaghetti" to "Макароны отварные",
-            "lasagna" to "Лазанья", "rice" to "Рис белый отварной", "soup" to "Борщ",
-            "hamburger" to "Бургер с говядиной", "burger" to "Бургер с говядиной", "cheeseburger" to "Бургер с говядиной",
-            "hot dog" to "Сосиски молочные", "sausage" to "Сосиски молочные", "french fries" to "Картофель фри",
-            "potato" to "Картофель отварной", "mashed potato" to "Картофельное пюре", "cheese" to "Сыр твёрдый (российский)",
-            "milk" to "Молоко 2,5%", "coffee" to "Кофе чёрный", "cappuccino" to "Капучино", "latte" to "Латте",
-            "tea" to "Чай без сахара", "juice" to "Апельсиновый сок", "cola" to "Кола", "ice cream" to "Мороженое пломбир",
-            "chocolate" to "Шоколад молочный", "pancake" to "Блины", "cereal" to "Гранола", "granola" to "Гранола",
-            "porridge" to "Овсяная каша на воде", "oatmeal" to "Овсяная каша на воде", "blueberry" to "Черника",
-            "raspberry" to "Малина", "tomato" to "Помидор", "cucumber" to "Огурец", "carrot" to "Морковь",
-            "broccoli" to "Брокколи", "cauliflower" to "Цветная капуста", "avocado" to "Авокадо",
-            "mushroom" to "Грибы шампиньоны", "corn" to "Кукуруза консервированная", "yogurt" to "Йогурт натуральный 3,2%",
-            "dumpling" to "Пельмени", "croissant" to "Круассан", "wine" to "Вино красное сухое", "beer" to "Пиво светлое",
-            "watermelon" to "Арбуз", "melon" to "Дыня", "pineapple" to "Ананас", "mango" to "Манго", "kiwi" to "Киви",
-            "peach" to "Персик", "pear" to "Груша", "almond" to "Миндаль", "walnut" to "Грецкий орех",
-            "peanut" to "Арахис", "popcorn" to "Попкорн", "smoothie" to "Смузи банан-ягоды", "honey" to "Мёд",
-        )
     }
 }

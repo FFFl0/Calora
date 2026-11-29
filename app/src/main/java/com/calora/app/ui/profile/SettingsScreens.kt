@@ -306,8 +306,8 @@ fun AiKeyScreen(nav: NavHostController) {
     val uid = LocalUserId.current
     val vm = appViewModel(key = "ai-$uid") { AiKeyViewModel(it, uid) }
     var err by remember { mutableStateOf<String?>(null) }
-    Page("Расширенный анализ", "Анализ фото с Claude", onBack = { nav.popBackStack() },
-        lede = "Расширенный режим отправляет фото блюда модели Claude и получает разбор по компонентам с оценкой массы. Нужен Premium и ключ Anthropic API.",
+    Page("Анализ фото", "Анализ фото с Claude", onBack = { nav.popBackStack() },
+        lede = "Анализ по фото отправляет фото блюда модели Claude и получает разбор по компонентам с оценкой массы. Нужен Premium и ключ Anthropic API.",
         bottom = {
             CaloraButton("Сохранить ключ", {
                 if (!vm.key.trim().startsWith("sk-ant-")) err = "Ключ Anthropic начинается с «sk-ant-»" else vm.save { nav.popBackStack() }

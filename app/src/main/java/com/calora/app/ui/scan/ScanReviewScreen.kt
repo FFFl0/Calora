@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
-import com.calora.app.data.ai.AnalyzerEngine
 import com.calora.app.data.db.FoodEntity
 import com.calora.app.data.db.Meal
 import com.calora.app.domain.Fmt
@@ -93,21 +92,9 @@ fun ScanReviewScreen(nav: NavHostController, uri: String, date: LocalDate, meal:
         Box {
             AsyncImage(uri, "Фото блюда", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(Corners.plate).background(c.sand))
             Box(Modifier.padding(10.dp).background(c.ink, Corners.control).padding(horizontal = 8.dp, vertical = 5.dp)) {
-                Text(if (vm.engine == AnalyzerEngine.CLAUDE) "РАСШИРЕННЫЙ АНАЛИЗ" else "АНАЛИЗ НА УСТРОЙСТВЕ", style = Calora.type.label, color = c.paper)
+                Text("АНАЛИЗ CLAUDE", style = Calora.type.label, color = c.paper)
             }
         }
-        Spacer(Modifier.height(Space.l))
-        Kicker("Метод")
-        RuledTabs(
-            AnalyzerEngine.entries, vm.engine,
-            onSelect = { e ->
-                if (e == AnalyzerEngine.CLAUDE && !vm.premium) nav.navigate(Routes.PREMIUM)
-                else if (e == AnalyzerEngine.CLAUDE && !vm.hasKey) nav.navigate(Routes.AI_KEY)
-                else vm.switchEngine(e)
-            },
-            label = { if (it == AnalyzerEngine.CLAUDE) "Расширенный" else "Быстрый" },
-            locked = { it == AnalyzerEngine.CLAUDE && !vm.premium },
-        )
         Spacer(Modifier.height(Space.xl))
 
         if (vm.running) {
@@ -118,6 +105,9 @@ fun ScanReviewScreen(nav: NavHostController, uri: String, date: LocalDate, meal:
         vm.error?.let {
             ErrorBlock(it, onRetry = { vm.analyze() })
             Spacer(Modifier.height(Space.l))
+            if (!vm.premium) CaloraButton("Открыть Premium", { nav.navigate(Routes.PREMIUM) }, Modifier.fillMaxWidth())
+            else if (!vm.hasKey) CaloraButton("Добавить ключ Claude API", { nav.navigate(Routes.AI_KEY) }, Modifier.fillMaxWidth())
+            if (!vm.premium || !vm.hasKey) Spacer(Modifier.height(Space.l))
         }
 
         if (vm.analyzed || vm.items.isNotEmpty()) {
@@ -152,7 +142,7 @@ fun ScanReviewScreen(nav: NavHostController, uri: String, date: LocalDate, meal:
             Spacer(Modifier.height(Space.xl))
             Kicker("Приём пищи")
             RuledTabs(Meal.entries, vm.meal, { vm.meal = it }, { it.title })
-            if (vm.engine == AnalyzerEngine.CLAUDE) {
+            run {
                 Spacer(Modifier.height(Space.xl))
                 LineField(vm.hint, { vm.hint = it.take(140) }, "Уточнение для повторного анализа", placeholder = "Например: жарено на сливочном масле")
                 TextAction("Проанализировать заново", onClick = { vm.analyze() })

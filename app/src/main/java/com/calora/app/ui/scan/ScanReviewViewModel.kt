@@ -9,8 +9,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calora.app.AppContainer
 import com.calora.app.data.ai.AnalysisException
-import com.calora.app.data.ai.AnalyzerEngine
-import com.calora.app.data.ai.MealAnalyzer
 import com.calora.app.data.db.FoodEntity
 import com.calora.app.data.db.Meal
 import com.calora.app.domain.Fmt
@@ -40,7 +38,6 @@ enum class Stage(val title: String) {
 
 class ScanReviewViewModel(private val c: AppContainer, private val userId: String, val photoUri: String, private val date: LocalDate, meal: Meal) : ViewModel() {
     var meal by mutableStateOf(meal)
-    var engine by mutableStateOf(AnalyzerEngine.ON_DEVICE)
     var stage by mutableStateOf<Stage?>(null); private set
     var running by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
@@ -57,12 +54,7 @@ class ScanReviewViewModel(private val c: AppContainer, private val userId: Strin
     val total: Macros get() = items.fold(Macros()) { a, i -> a + i.total }
 
     init {
-        viewModelScope.launch {
-            val s = c.settings.get(userId)
-            premium = s.premium; hasKey = s.claudeApiKey.isNotBlank()
-            engine = if (premium && hasKey) AnalyzerEngine.CLAUDE else AnalyzerEngine.ON_DEVICE
-            analyze()
-        }
+        analyze()
     }
 
     fun analyze() {
@@ -72,43 +64,28 @@ class ScanReviewViewModel(private val c: AppContainer, private val userId: Strin
             try {
                 stage = Stage.IMAGE
                 val uri = Uri.parse(photoUri)
-                if (engine == AnalyzerEngine.CLAUDE) {
-                    val key = c.settings.get(userId).claudeApiKey
-                    stage = Stage.DETECT
-                    val res = c.analyzer.analyzeWithClaude(uri, key, hint)
-                    stage = Stage.PORTION
-                    dish = res.dish
-                    notes = res.notes.takeIf { it.isNotBlank() }
-                    stage = Stage.NUTRITION
-                    res.items.forEach { d ->
-                        // Prefer catalogue values when a close match exists; keep model grams.
-                        val match = catalogueMatch(d)
-                        items += ReviewItem(
-                            name = match?.name ?: d.name, grams = Fmt.grams(d.grams),
-                            per100 = match?.let { Macros(it.kcal100, it.protein100, it.fat100, it.carbs100) }
-                                ?: Macros(d.kcal100, d.protein100, d.fat100, d.carbs100),
-                            confidence = d.confidence, foodId = match?.id,
-                        )
-                    }
-                    c.settings.countScan(userId, LocalDate.now().toEpochDay())
-                } else {
-                    stage = Stage.DETECT
-                    val labels = c.analyzer.labelOnDevice(uri)
-                    stage = Stage.PORTION
-                    val seen = mutableSetOf<String>()
-                    for ((label, conf) in labels) {
-                        val name = MealAnalyzer.LABEL_FOODS[label.lowercase()] ?: continue
-                        val f = c.foods.searchLocal(name, userId).firstOrNull { norm(it.name) == norm(name) } ?: continue
-                        if (!seen.add(f.id)) continue
-                        items += ReviewItem(name = f.name, grams = Fmt.grams(f.servingG), per100 = f.macros(), confidence = conf.toDouble(), foodId = f.id)
-                        if (items.size >= 4) break
-                    }
-                    stage = Stage.NUTRITION
-                    dish = items.firstOrNull()?.name ?: ""
-                    if (items.isEmpty()) error = "На устройстве не удалось уверенно определить блюдо. Добавьте продукты из базы вручную" +
-                        if (!premium) " или включите расширенный анализ в Premium." else "."
-                    else notes = "Быстрый анализ на устройстве распознаёт тип еды, но не измеряет порцию: вес выставлен по типичной порции. Проверьте его."
+                val settings = c.settings.get(userId)
+                premium = settings.premium; hasKey = settings.claudeApiKey.isNotBlank()
+                if (!premium) throw AnalysisException("Анализ по фото доступен в Premium")
+                if (!hasKey) throw AnalysisException("Добавьте ключ Claude API в профиле, чтобы включить анализ по фото")
+                val key = settings.claudeApiKey
+                stage = Stage.DETECT
+                val res = c.analyzer.analyzeWithClaude(uri, key, hint)
+                stage = Stage.PORTION
+                dish = res.dish
+                notes = res.notes.takeIf { it.isNotBlank() }
+                stage = Stage.NUTRITION
+                res.items.forEach { d ->
+                    // Prefer catalogue values when a close match exists; keep model grams.
+                    val match = catalogueMatch(d)
+                    items += ReviewItem(
+                        name = match?.name ?: d.name, grams = Fmt.grams(d.grams),
+                        per100 = match?.let { Macros(it.kcal100, it.protein100, it.fat100, it.carbs100) }
+                            ?: Macros(d.kcal100, d.protein100, d.fat100, d.carbs100),
+                        confidence = d.confidence, foodId = match?.id,
+                    )
                 }
+                c.settings.countScan(userId, LocalDate.now().toEpochDay())
                 analyzed = true
             } catch (e: AnalysisException) {
                 error = e.message
@@ -120,7 +97,6 @@ class ScanReviewViewModel(private val c: AppContainer, private val userId: Strin
         }
     }
 
-    fun switchEngine(e: AnalyzerEngine) { if (engine != e) { engine = e; analyze() } }
 
     fun setGrams(key: String, g: String) {
         val i = items.indexOfFirst { it.key == key }; if (i >= 0) items[i] = items[i].copy(grams = g.filter { it.isDigit() || it == ',' || it == '.' }.take(5))

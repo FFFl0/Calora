@@ -163,7 +163,7 @@ fun ProfileScreen(nav: NavHostController) {
             RuledTabs(ThemeMode.entries, s.settings.theme, vm::setTheme, { when (it) { ThemeMode.SYSTEM -> "Как в системе"; ThemeMode.LIGHT -> "Светлое"; ThemeMode.DARK -> "Тёмное" } })
             Spacer(Modifier.height(Space.m))
             NavRow(CaloraIcons.Bell, "Напоминания и уведомления", if (s.settings.notificationsEnabled) "Включены" else "Выключены") { nav.navigate(Routes.REMINDERS) }
-            NavRow(CaloraIcons.Sparkle, "Расширенный анализ фото", if (s.settings.claudeApiKey.isBlank()) "Ключ не задан" else "Ключ сохранён") { nav.navigate(Routes.AI_KEY) }
+            NavRow(CaloraIcons.Sparkle, "Анализ фото", if (s.settings.claudeApiKey.isBlank()) "Ключ не задан" else "Ключ сохранён") { nav.navigate(Routes.AI_KEY) }
 
             Spacer(Modifier.height(Space.section))
             SectionHead("Данные", index = "04")
@@ -174,7 +174,7 @@ fun ProfileScreen(nav: NavHostController) {
 
             Spacer(Modifier.height(Space.section))
             SectionHead("Подписка", index = "05")
-            NavRow(CaloraIcons.Premium, if (s.settings.premium) "Calora Premium активна" else "Calora Premium", if (s.settings.premium) "Спасибо, что поддерживаете проект" else "Расширенный анализ, отчёты, рецепты без лимита") { nav.navigate(Routes.PREMIUM) }
+            NavRow(CaloraIcons.Premium, if (s.settings.premium) "Calora Premium активна" else "Calora Premium", if (s.settings.premium) "Спасибо, что поддерживаете проект" else "Анализ фото, отчёты, рецепты без лимита") { nav.navigate(Routes.PREMIUM) }
             if (BuildConfig.DEBUG) {
                 SwitchRow("Тестовый Premium (debug)", "Только в отладочной сборке, 7 дней", s.settings.premium && s.settings.premiumUntil > 0, vm::setDevPremium)
             }
