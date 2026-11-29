@@ -205,7 +205,7 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         if (f?.imageUrl != null) {
             AsyncImage(
                 f.imageUrl, vm.name, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(if (vm.recipe != null) 1.5f else 2.2f).clip(Corners.plate).background(c.sand),
+                modifier = Modifier.fillMaxWidth().aspectRatio(if (vm.recipe != null || f.source == FoodSource.SEED) 1.5f else 2.2f).clip(Corners.plate).background(c.sand),
             )
             vm.recipe?.credit?.let { cr ->
                 Text("ФОТО: ${cr.author.uppercase()} · ${cr.license} · WIKIMEDIA COMMONS", style = Calora.type.label, color = c.inkMute, modifier = Modifier.padding(top = 6.dp))

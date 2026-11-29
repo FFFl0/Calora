@@ -39,6 +39,8 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
         val prefs = context.getSharedPreferences("calora_seed", Context.MODE_PRIVATE)
         if (prefs.getInt("version", 0) >= SEED_VERSION && foods.seedCount() > 0) return@withLock
         val now = System.currentTimeMillis()
+        // Product photos are bundled as assets/foods/NNN.jpg, NNN = 1-based row number in the CSV.
+        val photos = context.assets.list("foods")?.toSet().orEmpty()
         val rows = context.assets.open("foods_seed.csv").bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith("#") }.mapIndexedNotNull { i, line ->
                 val p = line.split(';')
@@ -47,6 +49,7 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
                     id = "seed-%04d".format(i), userId = null, name = p[0], nameEn = p[1], category = p[2],
                     kcal100 = p[3].toDouble(), protein100 = p[4].toDouble(), fat100 = p[5].toDouble(),
                     carbs100 = p[6].toDouble(), servingG = p[7].toDouble(), source = FoodSource.SEED, updatedAt = now,
+                    imageUrl = "%03d.jpg".format(i + 1).takeIf { it in photos }?.let { "file:///android_asset/foods/$it" },
                 ).withKey()
             }.toList()
         }
@@ -152,7 +155,7 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
         else foods.removeFavorite(userId, foodId)
     }
 
-    companion object { const val SEED_VERSION = 3 }
+    companion object { const val SEED_VERSION = 4 }
 
     private fun OffProduct.toEntity(fallbackCode: String? = null): FoodEntity? {
         val name = displayName ?: return null
