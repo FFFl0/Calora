@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -203,10 +205,17 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         if (vm.loading) { LoadingBlock("Загружаем продукт"); return@Page }
         val f = vm.food
         if (f?.imageUrl != null) {
-            AsyncImage(
-                f.imageUrl, vm.name, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(if (vm.recipe != null || f.source == FoodSource.SEED) 1.5f else 2.2f).clip(Corners.plate).background(c.sand),
-            )
+            // Bundled photos are square: show them whole. Store photos (Open Food Facts) vary, so fit them in a 4:3 frame.
+            val bundled = vm.recipe != null || f.source == FoodSource.SEED
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                AsyncImage(
+                    model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                        .data(f.imageUrl).crossfade(true).size(coil.size.Size.ORIGINAL).build(),
+                    contentDescription = vm.name, contentScale = ContentScale.Fit,
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+                    modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().aspectRatio(if (bundled) 1f else 4f / 3f).clip(Corners.plate).background(c.sand),
+                )
+            }
             vm.recipe?.credit?.let { cr ->
                 Text("ФОТО: ${cr.author.uppercase()} · ${cr.license} · WIKIMEDIA COMMONS", style = Calora.type.label, color = c.inkMute, modifier = Modifier.padding(top = 6.dp))
             }
