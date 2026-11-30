@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calora.app.AppContainer
 import com.calora.app.data.db.DiaryEntryEntity
+import com.calora.app.data.db.FoodEntity
 import com.calora.app.data.db.Meal
 import com.calora.app.data.db.ProfileEntity
 import com.calora.app.data.db.UserEntity
@@ -57,6 +58,33 @@ data class DayState(
     }
 }
 
+/** A food that would close today's protein gap within the remaining calories. */
+data class FoodTip(val foodId: String, val name: String, val grams: Double, val kcal: Double, val protein: Double)
+
+/** Protein-dense, ready-to-eat catalogue foods used for tips, best first. */
+private val TIP_FOODS = listOf(
+    "Творог 5%", "Йогурт греческий 2%", "Куриная грудка запечённая", "Яйцо варёное",
+    "Тунец консервированный в собственном соку", "Креветки варёные", "Кефир 1%", "Протеиновый коктейль", "Творог 0%",
+)
+
+/**
+ * Up to three tips when protein lags: each portion is sized to the gap, capped at a
+ * sensible serving and at the calories left for the day.
+ */
+fun proteinTips(s: DayState, seed: Map<String, FoodEntity>): List<FoodTip> {
+    val p = s.profile ?: return emptyList()
+    val gap = p.proteinG - s.eaten.protein
+    val kcalLeft = s.remaining
+    if (gap < 15 || kcalLeft < 80 || s.date != LocalDate.now()) return emptyList()
+    return TIP_FOODS.mapNotNull { seed[it] }.mapNotNull { f ->
+        if (f.protein100 <= 0) return@mapNotNull null
+        val byGap = gap / f.protein100 * 100
+        val byKcal = kcalLeft / f.kcal100 * 100
+        val grams = (minOf(byGap, byKcal, f.servingG * 2) / 10).roundToInt() * 10.0
+        if (grams < 30) null else FoodTip(f.id, f.name, grams, f.kcal100 * grams / 100, f.protein100 * grams / 100)
+    }.sortedByDescending { it.protein / it.kcal }.take(3)
+}
+
 /** Shared by Today and Diary: one day of the user's diary, reactive to every write. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DayViewModel(private val c: AppContainer, private val userId: String) : ViewModel() {
@@ -83,6 +111,12 @@ class DayViewModel(private val c: AppContainer, private val userId: String) : Vi
         val first = d.withDayOfMonth(1)
         c.diary.observeTotals(userId, first, first.plusMonths(1).minusDays(1))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val seed = MutableStateFlow<Map<String, FoodEntity>>(emptyMap())
+    val tips: StateFlow<List<FoodTip>> = combine(state, seed) { st, sd -> if (st.loading) emptyList() else proteinTips(st, sd) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    init { viewModelScope.launch { c.foods.ensureSeeded(); seed.value = c.foods.seedByName() } }
 
     fun shift(days: Long) { date.value = date.value.plusDays(days).coerceAtMost(LocalDate.now().plusDays(1)) }
     fun goTo(d: LocalDate) { date.value = d }

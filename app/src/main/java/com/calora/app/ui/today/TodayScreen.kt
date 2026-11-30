@@ -89,6 +89,7 @@ fun TodayScreen(nav: NavHostController) {
     val uid = LocalUserId.current
     val vm = appViewModel(key = "today-$uid") { DayViewModel(it, uid) }
     val s by vm.state.collectAsStateWithLifecycle()
+    val tips by vm.tips.collectAsStateWithLifecycle()
     val c = Calora.colors
     var activitySheet by remember { mutableStateOf(false) }
     var setSheet by remember { mutableStateOf<MealGroup?>(null) }
@@ -112,6 +113,10 @@ fun TodayScreen(nav: NavHostController) {
                         MacroBar("Жиры", s.eaten.fat, p?.fatG ?: 0)
                         Gap(Space.l)
                         MacroBar("Углеводы", s.eaten.carbs, p?.carbsG ?: 0)
+                        if (tips.isNotEmpty()) {
+                            Gap(Space.l)
+                            ProteinTips(s, tips) { t -> nav.navigate(Routes.food(t.foodId, s.date, mealFor(), t.grams)) }
+                        }
                         Gap(Space.section)
                         SectionHead(
                             "Приёмы пищи", index = "03",
@@ -379,6 +384,22 @@ private fun WaterBlock(ml: Int, goalMl: Int, onAdd: (Int) -> Unit) {
             Tag("+ стакан 250 мл", onClick = { onAdd(250) })
             Tag("+ 500 мл", onClick = { onAdd(500) })
             if (ml > 0) Tag("− 250 мл", onClick = { onAdd(-250) })
+        }
+    }
+}
+
+@Composable
+private fun ProteinTips(s: DayState, tips: List<FoodTip>, onTip: (FoodTip) -> Unit) {
+    val c = Calora.colors
+    val gap = (s.profile?.proteinG ?: 0) - s.eaten.protein
+    Column(Modifier.fillMaxWidth().background(c.sand, Corners.control).padding(14.dp)) {
+        Text("ДО НОРМЫ БЕЛКА ${Fmt.grams(gap)} Г", style = Calora.type.labelStrong, color = c.ink)
+        Text("Осталось ${Fmt.kcal(s.remaining)} ккал. Например:", style = Calora.type.small, color = c.inkSoft, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
+        tips.forEach { t ->
+            Row(Modifier.fillMaxWidth().clickable { onTip(t) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${t.name} · ${Fmt.grams(t.grams)} г", style = Calora.type.body, color = c.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("+${Fmt.grams(t.protein)} г белка · ${Fmt.kcal(t.kcal)} ккал", style = Calora.type.small, color = c.inkMute)
+            }
         }
     }
 }
