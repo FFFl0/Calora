@@ -145,6 +145,20 @@ object CaloraIcons {
         }
     }.build()
 
+    /** Heart for likes: outline and filled. */
+    val Heart = icon("heart") {
+        moveTo(12f, 20f); curveTo(5f, 15f, 3f, 11.5f, 3f, 8.5f); curveTo(3f, 6f, 5f, 4f, 7.5f, 4f)
+        curveTo(9.5f, 4f, 11f, 5.2f, 12f, 6.8f); curveTo(13f, 5.2f, 14.5f, 4f, 16.5f, 4f)
+        curveTo(19f, 4f, 21f, 6f, 21f, 8.5f); curveTo(21f, 11.5f, 19f, 15f, 12f, 20f); close()
+    }
+    val HeartFilled: ImageVector = ImageVector.Builder("heart-filled", 24.dp, 24.dp, 24f, 24f).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(12f, 20f); curveTo(5f, 15f, 3f, 11.5f, 3f, 8.5f); curveTo(3f, 6f, 5f, 4f, 7.5f, 4f)
+            curveTo(9.5f, 4f, 11f, 5.2f, 12f, 6.8f); curveTo(13f, 5.2f, 14.5f, 4f, 16.5f, 4f)
+            curveTo(19f, 4f, 21f, 6f, 21f, 8.5f); curveTo(21f, 11.5f, 19f, 15f, 12f, 20f); close()
+        }
+    }.build()
+
     val Clock = icon("clock") { circle(12f, 12f, 8.5f); moveTo(12f, 7f); lineTo(12f, 12f); lineTo(15.5f, 14f) }
 
     /** Recipe: a pot with steam strokes. */

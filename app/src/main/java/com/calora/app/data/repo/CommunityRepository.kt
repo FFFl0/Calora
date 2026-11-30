@@ -44,6 +44,8 @@ data class CommunityRecipe(
     @SerialName("reviewed_at") val reviewedAt: Long? = null,
     @SerialName("created_at") val createdAt: Long,
     @SerialName("updated_at") val updatedAt: Long,
+    /** Maintained by a server trigger; whatever a client sends is ignored. */
+    val likes: Int = 0,
 ) {
     val foodId get() = "community-$id"
     val totalKcal get() = ingredients.sumOf { it.kcal100 * it.grams / 100 }
@@ -52,6 +54,7 @@ data class CommunityRecipe(
         id = "community-$id", food = title, title = title, time = "", servings = servings, yieldG = yieldG,
         ingredients = ingredients.map { CatalogIngredient(it.name, it.grams, it.kcal100, it.protein100, it.fat100, it.carbs100) },
         steps = steps, photo = photoUrl, foodId = foodId, author = authorName.ifBlank { null },
+        likes = likes, updatedAt = updatedAt,
     )
 
     fun toFood(now: Long): FoodEntity {
@@ -170,6 +173,26 @@ class CommunityRepository(
     /** Removes the user's submission (and the published recipe, if it was approved). */
     suspend fun withdraw(recipeId: String) = withAuth { api, bearer ->
         api.delete(bearer, "community_recipes", mapOf("id" to "eq.$recipeId"))
+    }
+
+    // ── Likes ────────────────────────────────────────────────────
+    /** Ids of community recipes (catalogue ids, "community-…") this user liked. */
+    suspend fun myLikes(userId: String): Set<String> = runCatching {
+        withAuth { api, bearer ->
+            api.select(bearer, "community_likes", mapOf("user_id" to "eq.$userId", "select" to "recipe_id"))
+                .mapNotNull { (it["recipe_id"] as? JsonPrimitive)?.content?.let { id -> "community-$id" } }.toSet()
+        }
+    }.getOrDefault(emptySet())
+
+    /** [catalogId] is "community-<uuid>". Updates the cached counter right away. */
+    suspend fun setLiked(catalogId: String, liked: Boolean) {
+        val id = catalogId.removePrefix("community-")
+        withAuth { api, bearer ->
+            if (liked) api.upsert(bearer, "community_likes", "recipe_id,user_id", JsonArray(listOf(buildJsonObject { put("recipe_id", JsonPrimitive(id)) })),
+                prefer = "resolution=ignore-duplicates,return=minimal")
+            else api.delete(bearer, "community_likes", mapOf("recipe_id" to "eq.$id"))
+        }
+        catalog.community = catalog.community.map { if (it.id == catalogId) it.copy(likes = (it.likes + if (liked) 1 else -1).coerceAtLeast(0)) else it }
     }
 
     // ── Moderation ───────────────────────────────────────────────

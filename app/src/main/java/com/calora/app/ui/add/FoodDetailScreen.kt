@@ -99,6 +99,21 @@ class FoodDetailViewModel(
     /** Catalogue categories that are dishes rather than ingredients. */
     fun unitsByName(name: String) = c.foods.unitsByName(name)
 
+    // Likes for community recipes (needs a cloud account).
+    var liked by mutableStateOf(false); private set
+    var likes by mutableStateOf(0); private set
+    fun toggleLike(onError: (String) -> Unit) {
+        val r = recipe?.takeIf { it.community } ?: return
+        val next = !liked
+        liked = next; likes = (likes + if (next) 1 else -1).coerceAtLeast(0)
+        viewModelScope.launch {
+            runCatching { c.community.setLiked(r.id, next) }.onFailure {
+                liked = !next; likes = (likes + if (next) -1 else 1).coerceAtLeast(0)
+                onError(it.message ?: "Не удалось поставить лайк")
+            }
+        }
+    }
+
     val isDish: Boolean get() = recipe != null || food?.source == FoodSource.RECIPE || food?.source == FoodSource.COMMUNITY ||
         food?.category in setOf("Блюда", "Супы", "Салаты", "Фастфуд")
 
@@ -123,6 +138,7 @@ class FoodDetailViewModel(
                 }
             }
             targets = c.profiles.get(userId)
+            recipe?.takeIf { it.community }?.let { r -> likes = r.likes; launch { liked = r.id in c.community.myLikes(userId) } }
             loading = false
             val fid = entry?.foodId ?: food?.id
             if (fid != null) c.foods.observeIsFavorite(userId, fid).collect { favorite.value = it }
@@ -198,6 +214,12 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         kicker = if (isEntry) "Запись · ${vm.meal.title}" else if (vm.isDish) "Блюдо" else "Продукт",
         title = null, onBack = { nav.popBackStack() },
         trailing = {
+            if (vm.recipe?.community == true) {
+                CaloraIconButton(if (vm.liked) CaloraIcons.HeartFilled else CaloraIcons.Heart, if (vm.liked) "Убрать лайк" else "Нравится", {
+                    vm.toggleLike { msg -> scope.launch { snackbar.showSnackbar(msg) } }
+                }, tint = if (vm.liked) c.tomato else c.ink)
+                if (vm.likes > 0) Text("${vm.likes}", style = Calora.type.labelStrong, color = c.inkMute)
+            }
             if (vm.food != null || vm.entry?.foodId != null)
                 CaloraIconButton(if (fav) CaloraIcons.StarFilled else CaloraIcons.Star, if (fav) "Убрать из избранного" else "В избранное", { vm.toggleFavorite() }, tint = if (fav) c.tomato else c.ink)
             if (isEntry) CaloraIconButton(CaloraIcons.Trash, "Удалить запись", {

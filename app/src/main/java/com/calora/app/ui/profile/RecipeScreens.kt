@@ -90,10 +90,26 @@ import com.calora.app.ui.theme.Space
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-data class CatalogCard(val recipe: CatalogRecipe, val foodId: String?, val kcalPerServing: Double)
+data class CatalogCard(val recipe: CatalogRecipe, val foodId: String?, val kcalPerServing: Double, val proteinPerServing: Double = 0.0)
+
+/** Catalogue filters; one active at a time. */
+enum class RecipeFilter(val label: String, val test: (CatalogCard) -> Boolean) {
+    ALL("Все", { true }),
+    BREAKFAST("Завтраки", { "breakfast" in it.recipe.tags }),
+    SOUP("Супы", { "soup" in it.recipe.tags }),
+    SALAD("Салаты", { "salad" in it.recipe.tags }),
+    MAIN("Горячее", { "main" in it.recipe.tags }),
+    FASTFOOD("Фастфуд", { "fastfood" in it.recipe.tags }),
+    LIGHT("До 300 ккал", { it.kcalPerServing in 1.0..300.0 }),
+    PROTEIN("Много белка", { it.proteinPerServing >= 20 }),
+    QUICK("До 30 минут", { (it.recipe.minutes ?: Int.MAX_VALUE) <= 30 }),
+}
+
+enum class CommunitySort(val label: String) { POPULAR("Популярные"), NEW("Новые"), SAVED("Сохранённые") }
 
 class RecipesViewModel(c: AppContainer, userId: String) : ViewModel() {
     val state = combine(c.recipes.observeAll(userId), c.settings.settings(userId)) { r, s -> r to s.premium }
@@ -103,6 +119,20 @@ class RecipesViewModel(c: AppContainer, userId: String) : ViewModel() {
     var community by mutableStateOf<List<CatalogCard>>(emptyList()); private set
     var moderator by mutableStateOf(false); private set
     val communityAvailable = c.community.available
+    var filter by mutableStateOf(RecipeFilter.ALL)
+    var sort by mutableStateOf(CommunitySort.POPULAR)
+    /** Favourite food ids: the star on a dish saves it. */
+    val favorites = c.foods.observeFavorites(userId).map { l -> l.map { it.id }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    fun communityShown(saved: Set<String>): List<CatalogCard> {
+        val base = community.filter(filter.test)
+        return when (sort) {
+            CommunitySort.POPULAR -> base.sortedWith(compareByDescending<CatalogCard> { it.recipe.likes }.thenByDescending { it.recipe.updatedAt })
+            CommunitySort.NEW -> base.sortedByDescending { it.recipe.updatedAt }
+            CommunitySort.SAVED -> base.filter { it.foodId in saved }
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -110,7 +140,7 @@ class RecipesViewModel(c: AppContainer, userId: String) : ViewModel() {
             val seed = c.foods.seedByName()
             catalog = c.catalog.all().map { r ->
                 val dish = seed[r.food]
-                CatalogCard(r, dish?.id, (dish?.kcal100 ?: 0.0) * r.servingG / 100)
+                CatalogCard(r, dish?.id, (dish?.kcal100 ?: 0.0) * r.servingG / 100, (dish?.protein100 ?: 0.0) * r.servingG / 100)
             }
         }
         if (c.community.available) viewModelScope.launch {
@@ -122,7 +152,8 @@ class RecipesViewModel(c: AppContainer, userId: String) : ViewModel() {
 
     private fun showCommunity(c: AppContainer) {
         community = c.catalog.community.map { r ->
-            CatalogCard(r, r.foodId, c.catalog.resolve(r) { null }.sumOf { it.total.kcal } / r.servings)
+            val parts = c.catalog.resolve(r) { null }
+            CatalogCard(r, r.foodId, parts.sumOf { it.total.kcal } / r.servings, parts.sumOf { it.total.protein } / r.servings)
         }
     }
 }
@@ -132,6 +163,7 @@ fun RecipesScreen(nav: NavHostController) {
     val uid = LocalUserId.current
     val vm = appViewModel(key = "recipes-$uid") { RecipesViewModel(it, uid) }
     val st by vm.state.collectAsStateWithLifecycle()
+    val saved by vm.favorites.collectAsStateWithLifecycle()
     Page("Рецепты", "Мои рецепты", onBack = { nav.popBackStack() },
         lede = "Соберите блюдо из ингредиентов один раз — и добавляйте его в дневник порциями.",
         bottom = { CaloraButton("Новый рецепт", { nav.navigate(Routes.recipe(null)) }, Modifier.fillMaxWidth(), icon = CaloraIcons.Plus) }) {
@@ -144,9 +176,18 @@ fun RecipesScreen(nav: NavHostController) {
         else list.forEach { r -> RecipeRow(r) { nav.navigate(Routes.recipe(r.id)) } }
 
         Spacer(Modifier.height(Space.section))
-        SectionHead("Готовые рецепты Calora · ${vm.catalog.size}", index = "02")
+        val shown = vm.catalog.filter(vm.filter.test)
+        SectionHead("Готовые рецепты Calora · ${shown.size}", index = "02")
         Text("Состав, шаги и КБЖУ, рассчитанные по ингредиентам.", style = Calora.type.small, color = Calora.colors.inkMute, modifier = Modifier.padding(top = 4.dp, bottom = Space.m))
-        CatalogGrid(vm.catalog, nav)
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(bottom = Space.l),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            RecipeFilter.entries.forEach { f -> com.calora.app.ui.components.Tag(f.label, selected = vm.filter == f, onClick = { vm.filter = f }) }
+        }
+        if (shown.isEmpty()) Text("Под этот фильтр рецептов нет.", style = Calora.type.body, color = Calora.colors.inkSoft, modifier = Modifier.padding(bottom = Space.l))
+        CatalogGrid(shown, nav)
 
         if (vm.communityAvailable) {
             Spacer(Modifier.height(Space.section))
@@ -156,7 +197,16 @@ fun RecipesScreen(nav: NavHostController) {
                 style = Calora.type.small, color = Calora.colors.inkMute, modifier = Modifier.padding(top = 4.dp, bottom = Space.m),
             )
             if (vm.community.isEmpty()) Text("Пока пусто — станьте первым автором.", style = Calora.type.body, color = Calora.colors.inkSoft)
-            else CatalogGrid(vm.community, nav)
+            else {
+                com.calora.app.ui.components.RuledTabs(CommunitySort.entries, vm.sort, { vm.sort = it }, { it.label })
+                Spacer(Modifier.height(Space.m))
+                val list = vm.communityShown(saved)
+                if (list.isEmpty()) Text(
+                    if (vm.sort == CommunitySort.SAVED) "Сохраняйте рецепты звёздочкой на странице блюда — они появятся здесь." else "Под этот фильтр рецептов нет.",
+                    style = Calora.type.body, color = Calora.colors.inkSoft,
+                )
+                else CatalogGrid(list, nav)
+            }
             if (vm.moderator) {
                 Spacer(Modifier.height(Space.l))
                 CaloraButton("Модерация рецептов", { nav.navigate(Routes.MODERATION) }, Modifier.fillMaxWidth(), tone = ButtonTone.Outline)
@@ -188,7 +238,7 @@ private fun CatalogTile(card: CatalogCard, modifier: Modifier, onClick: () -> Un
         }
         Spacer(Modifier.height(8.dp))
         Text(card.recipe.title, style = Calora.type.bodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val meta = card.recipe.author?.let { "АВТОР: ${it.uppercase()}" } ?: card.recipe.time.uppercase()
+        val meta = if (card.recipe.community) "♥ ${card.recipe.likes} · ${(card.recipe.author ?: "").uppercase()}" else card.recipe.time.uppercase()
         Text("${Fmt.kcal(card.kcalPerServing)} ККАЛ · $meta", style = Calora.type.label, color = c.inkMute, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

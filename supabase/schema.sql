@@ -157,6 +157,49 @@ create policy "delete own or as moderator" on public.community_recipes for delet
 
 grant select on public.community_recipes to anon;
 
+-- Likes: one per user and recipe; a trigger keeps community_recipes.likes current.
+alter table public.community_recipes add column if not exists likes int not null default 0;
+
+create table if not exists public.community_likes (
+  recipe_id uuid not null references public.community_recipes on delete cascade,
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  created_at bigint not null default (extract(epoch from now()) * 1000)::bigint,
+  primary key (recipe_id, user_id)
+);
+alter table public.community_likes enable row level security;
+drop policy if exists "own likes" on public.community_likes;
+create policy "own likes" on public.community_likes for all
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid() and exists (
+    select 1 from public.community_recipes r where r.id = recipe_id and r.status = 'approved'));
+
+create or replace function public.community_count_likes() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('calora.counting', 'on', true);
+  update public.community_recipes
+     set likes = (select count(*) from public.community_likes where recipe_id = coalesce(new.recipe_id, old.recipe_id))
+   where id = coalesce(new.recipe_id, old.recipe_id);
+  perform set_config('calora.counting', 'off', true);
+  return null;
+end $$;
+drop trigger if exists community_count_likes on public.community_likes;
+create trigger community_count_likes after insert or delete on public.community_likes
+  for each row execute function public.community_count_likes();
+
+-- Authors can't set the like counter themselves.
+create or replace function public.community_keep_likes() returns trigger
+language plpgsql as $$
+begin
+  if current_setting('calora.counting', true) is distinct from 'on' then
+    if tg_op = 'INSERT' then new.likes := 0; else new.likes := old.likes; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists community_keep_likes on public.community_recipes;
+create trigger community_keep_likes before insert or update on public.community_recipes
+  for each row execute function public.community_keep_likes();
+
 -- Recipe photos: public read; each user writes only inside a folder named by their id.
 insert into storage.buckets (id, name, public) values ('recipe-photos', 'recipe-photos', true)
   on conflict (id) do nothing;

@@ -45,7 +45,18 @@ data class CatalogRecipe(
     /** Community recipes: the catalogue row representing the dish, and who wrote it. */
     val foodId: String? = null,
     val author: String? = null,
+    val likes: Int = 0,
+    val updatedAt: Long = 0,
+    /** Bundled recipes: breakfast, soup, salad, main, fastfood. */
+    val tags: List<String> = emptyList(),
 ) {
+    /** "1 ч 40 мин" → 100; null when unknown. */
+    val minutes: Int? get() {
+        if (time.isBlank()) return null
+        val h = Regex("(\\d+)\\s*ч").find(time)?.groupValues?.get(1)?.toInt() ?: 0
+        val m = Regex("(\\d+)\\s*мин").find(time)?.groupValues?.get(1)?.toInt() ?: 0
+        return (h * 60 + m).takeIf { it > 0 }
+    }
     val community: Boolean get() = foodId != null
     val photoUri: String? get() = photo?.let { if (it.startsWith("http")) it else "file:///android_asset/$it" }
     val servingG: Double get() = yieldG / servings
