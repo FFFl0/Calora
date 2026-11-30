@@ -172,7 +172,7 @@ fun RecipesScreen(nav: NavHostController) {
         if (!premium) {
             Text("ИСПОЛЬЗОВАНО ${list.size} ИЗ ${RecipeRepository.FREE_LIMIT}", style = Calora.type.label, color = Calora.colors.inkMute, modifier = Modifier.padding(top = 4.dp))
         }
-        if (list.isEmpty()) EmptyState("Своих рецептов нет", "Соберите своё блюдо или сохраните готовый рецепт ниже и измените его под себя.", icon = CaloraIcons.Recipe)
+        if (list.isEmpty()) EmptyState("Своих рецептов нет", "Например, откройте ниже «Классический борщ», нажмите «Сохранить в мои рецепты и изменить» и поменяйте состав под свою кастрюлю. Или нажмите «Новый рецепт» и соберите блюдо из продуктов.", icon = CaloraIcons.Recipe)
         else list.forEach { r -> RecipeRow(r) { nav.navigate(Routes.recipe(r.id)) } }
 
         Spacer(Modifier.height(Space.section))

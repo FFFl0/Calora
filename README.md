@@ -62,7 +62,7 @@ Calora is an Android food diary. It counts calories and protein/fat/carbs (БЖ�
 ./gradlew :app:testDebugUnitTest    # calculation tests + Robolectric screenshots in app/build/screens
 ```
 
-Requirements: JDK 17+ and Android SDK 35.
+Requirements: JDK 17+, Android SDK platform 36 (compileSdk; target stays 35) and Android Studio Meerkat or newer (AGP 8.9).
 
 ### Cloud sync (optional)
 
@@ -90,6 +90,10 @@ Users with a cloud account can publish their own recipes. A recipe becomes visib
 ### Premium photo analysis
 
 Each user picks a service (Claude, ChatGPT, Gemini or OpenRouter) and enters their own API key in Profile → «Анализ фото». The key is stored only on the device. For a public release it's better to proxy requests through your own backend (for example a Supabase Edge Function) and not ship a key in the client.
+
+### Health Connect
+
+Profile → Health Connect. The app reads steps, active calories and weight; it never writes. Active calories replace the day's manual activity. Weight from smart scales is imported only for days with no measurement in Calora. The privacy rationale screen Health Connect requires is `HealthRationaleActivity`. Google Play asks for a health-data declaration in Play Console before an app with these permissions can be published.
 
 ### Billing
 

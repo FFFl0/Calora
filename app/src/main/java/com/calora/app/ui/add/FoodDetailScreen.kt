@@ -233,6 +233,19 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         },
         bottom = if (vm.loading) null else ({
             val t = vm.total
+            // Compact weight control that stays on screen while the page scrolls.
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                CaloraIconButton(CaloraIcons.Minus, "Меньше", {
+                    vm.grams = Fmt.grams(((vm.gramsValue ?: 0.0) - 10).coerceAtLeast(1.0)); vm.error = null
+                }, background = c.sand, size = 40.dp, iconSize = 16.dp)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${vm.gramsValue?.let { Fmt.grams(it) } ?: "—"} г", style = Calora.type.figureSmall, color = c.ink)
+                    Text("ВЕС ПОРЦИИ", style = Calora.type.label, color = c.inkMute)
+                }
+                CaloraIconButton(CaloraIcons.Plus, "Больше", {
+                    vm.grams = Fmt.grams(((vm.gramsValue ?: 0.0) + 10).coerceAtMost(5000.0)); vm.error = null
+                }, background = c.sand, size = 40.dp, iconSize = 16.dp)
+            }
             CaloraButton(
                 (if (isEntry) "Сохранить" else "Добавить в «${vm.meal.title}»") + " · ${Fmt.kcal(t.kcal)} ккал",
                 { vm.save { nav.popBackStack() } }, Modifier.fillMaxWidth(), loading = vm.saving,

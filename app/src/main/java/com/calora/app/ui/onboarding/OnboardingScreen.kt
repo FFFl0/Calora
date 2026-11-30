@@ -60,6 +60,7 @@ import com.calora.app.ui.components.KeyValue
 import com.calora.app.ui.components.LineField
 import com.calora.app.ui.components.Measure
 import com.calora.app.ui.components.TextAction
+import com.calora.app.ui.icons.CaloraIcons
 import com.calora.app.ui.theme.Calora
 import com.calora.app.ui.theme.Space
 import kotlinx.coroutines.launch
@@ -284,4 +285,24 @@ private fun StepResult(vm: OnboardingViewModel) {
     Hairline()
     Spacer(Modifier.height(Space.l))
     Text("Нормы можно изменить вручную в профиле в любой момент.", style = Calora.type.small, color = c.inkMute)
+
+    // A short tour of the three ways to log food.
+    Spacer(Modifier.height(Space.section))
+    Kicker("Как записывать еду", index = "→")
+    Spacer(Modifier.height(6.dp))
+    listOf(
+        Triple(CaloraIcons.Search, "Поиск", "Введите «гречка» или «борщ». Вес можно указать в граммах, штуках или ложках."),
+        Triple(CaloraIcons.Barcode, "Штрихкод", "Наведите камеру на упаковку, и продукт найдётся сам."),
+        Triple(CaloraIcons.Camera, "Фото тарелки", "Снимите блюдо сверху, и нейросеть оценит состав и вес (Premium)."),
+    ).forEach { (icon, title, text) ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
+            androidx.compose.material3.Icon(icon, null, tint = c.tomato, modifier = Modifier.padding(top = 2.dp).width(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = Calora.type.bodyStrong, color = c.ink)
+                Text(text, style = Calora.type.small, color = c.inkSoft)
+            }
+        }
+        Hairline()
+    }
 }

@@ -120,7 +120,7 @@ fun DiaryScreen(nav: NavHostController) {
                     if (!s.loading && s.isEmpty) {
                         EmptyState(
                             if (s.date == today) "День только начинается" else "В этот день записей нет",
-                            "Добавьте продукт, отсканируйте штрихкод или сфотографируйте тарелку.",
+                            "Добавьте продукт поиском («гречка», «банан»), отсканируйте штрихкод на упаковке или сфотографируйте тарелку.",
                             action = "Добавить еду", onAction = { nav.navigate(Routes.add(s.date, mealFor())) },
                         )
                         TextAction("Скопировать предыдущий день", onClick = {

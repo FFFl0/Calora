@@ -120,7 +120,7 @@ fun AddFoodScreen(nav: NavHostController, date: LocalDate, initialMeal: Meal?) {
                     when (shelf) {
                         Shelf.RECENT -> if (recent.isEmpty()) item {
                             Box(Modifier.padding(horizontal = Space.gutter)) {
-                                EmptyState("Пока пусто", "Здесь появятся продукты, которые вы добавляете чаще всего.", icon = CaloraIcons.Clock)
+                                EmptyState("Пока пусто", "Здесь появятся продукты, которые вы добавляете чаще всего. Начните с поиска: например, «овсянка», «яйцо» или «кофе».", icon = CaloraIcons.Clock)
                             }
                         } else items(recent, key = { "r-" + it.foodId }) { r ->
                             FoodRow(
@@ -132,7 +132,7 @@ fun AddFoodScreen(nav: NavHostController, date: LocalDate, initialMeal: Meal?) {
                         }
                         Shelf.FAVORITES -> if (favorites.isEmpty()) item {
                             Box(Modifier.padding(horizontal = Space.gutter)) {
-                                EmptyState("Нет избранного", "Отмечайте звездой продукты и блюда, которые едите постоянно.", icon = CaloraIcons.Star)
+                                EmptyState("Нет избранного", "Откройте продукт, который едите постоянно, например «Творог 5%», и нажмите звёздочку в правом верхнем углу.", icon = CaloraIcons.Star)
                             }
                         } else items(favorites, key = { "f-" + it.id }) { f -> FoodEntityRow(f, nav, date, meal) { vm.quickAdd(f) { added(it) } } }
                         Shelf.SETS -> if (sets.isEmpty()) item {
