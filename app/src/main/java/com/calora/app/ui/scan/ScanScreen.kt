@@ -182,12 +182,26 @@ fun ScanScreen(nav: NavHostController, date: LocalDate, meal: Meal?, initialMode
         // Bottom controls
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             cameraError?.let { Text(it, style = Calora.type.small, color = Calora.colors.tomato, modifier = Modifier.padding(8.dp)) }
-            Text(
-                if (barcodeMode) "Наведите камеру на штрихкод — он считается автоматически"
-                else "Снимите тарелку сверху, целиком и при хорошем свете",
+            if (barcodeMode) Text(
+                "Наведите камеру на штрихкод — он считается автоматически",
                 style = Calora.type.small, color = PaperOnNight.copy(alpha = 0.8f), textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 40.dp),
-            )
+            ) else {
+                val tilt = rememberTiltDegrees()
+                val level = tilt != null && tilt <= 20f
+                Text(
+                    when {
+                        tilt == null -> "Снимите тарелку сверху, целиком и при хорошем свете"
+                        level -> "Отлично: камера смотрит сверху. Тарелка — целиком в круге"
+                        else -> "Поднимите телефон над тарелкой и держите ровно · наклон ${tilt.toInt()}°"
+                    },
+                    style = Calora.type.small, color = if (tilt != null && !level) Calora.colors.tomato else PaperOnNight.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 40.dp),
+                )
+                Text("Рядом с тарелкой можно положить вилку или ложку — по ним проще оценить размер порции",
+                    style = Calora.type.label, color = PaperOnNight.copy(alpha = 0.6f), textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 40.dp, vertical = 4.dp))
+            }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (!barcodeMode && !photoLocked) CaloraIconButton(CaloraIcons.Image, "Выбрать из галереи", {
@@ -274,7 +288,14 @@ private fun Viewfinder(barcode: Boolean, busy: Boolean) {
                 drawLine(col.copy(alpha = 0.6f), Offset(x, h + 8.dp.toPx()), Offset(x, h + (if (i == 5) 16 else 12).dp.toPx()), 1.dp.toPx())
             }
             if (barcode) drawLine(if (busy) col else tomato, Offset(12.dp.toPx(), h * sweep), Offset(w - 12.dp.toPx(), h * sweep), 2.dp.toPx())
-            else drawCircle(col.copy(alpha = 0.7f), 3.dp.toPx(), Offset(w / 2, h / 2))
+            else {
+                // Plate guide: the whole plate should sit inside this circle.
+                drawCircle(
+                    col.copy(alpha = 0.55f), w * 0.44f, Offset(w / 2, h / 2),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f))),
+                )
+                drawCircle(col.copy(alpha = 0.7f), 3.dp.toPx(), Offset(w / 2, h / 2))
+            }
         }
         if (busy && barcode) Text("ИЩЕМ ПРОДУКТ…", style = Calora.type.labelStrong, color = PaperOnNight, modifier = Modifier.padding(top = 220.dp))
     }
@@ -328,4 +349,33 @@ private fun PhotoLockedPane(access: PhotoAccess, onUnlock: () -> Unit, onBarcode
             CaloraButton("Сканировать штрихкод", onBarcode, Modifier.fillMaxWidth(), tone = ButtonTone.Outline)
         }
     }
+}
+
+/**
+ * Angle between the camera's view and straight down, in degrees (0 = phone held flat
+ * above the plate). Null when the device has no motion sensor.
+ */
+@Composable
+private fun rememberTiltDegrees(): Float? {
+    val context = LocalContext.current
+    var tilt by remember { mutableStateOf<Float?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val sm = context.getSystemService(android.content.Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY) ?: sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        var smooth = -1f
+        val listener = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(e: android.hardware.SensorEvent) {
+                val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
+                val g = kotlin.math.sqrt(x * x + y * y + z * z).takeIf { it > 1f } ?: return
+                // Screen up, camera down: gravity along +z.
+                val deg = Math.toDegrees(kotlin.math.acos((z / g).coerceIn(-1f, 1f).toDouble())).toFloat()
+                smooth = if (smooth < 0) deg else smooth * 0.8f + deg * 0.2f
+                tilt = smooth
+            }
+            override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) = Unit
+        }
+        if (sensor != null) sm?.registerListener(listener, sensor, android.hardware.SensorManager.SENSOR_DELAY_UI)
+        onDispose { sm?.unregisterListener(listener) }
+    }
+    return tilt
 }
