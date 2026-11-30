@@ -88,6 +88,7 @@ class FoodDetailViewModel(
     var recipe by mutableStateOf<CatalogRecipe?>(null); private set
     var composition by mutableStateOf<List<ResolvedIngredient>>(emptyList()); private set
     var copying by mutableStateOf(false); private set
+    var units by mutableStateOf<List<com.calora.app.data.repo.FoodRepository.HouseUnit>>(emptyList()); private set
 
     init {
         viewModelScope.launch {
@@ -102,6 +103,7 @@ class FoodDetailViewModel(
                 if (f == null) notFound = true else { food = f; if (grams.isEmpty()) grams = Fmt.grams(f.servingG) }
             }
             food?.let { f ->
+                units = c.foods.unitsFor(f)
                 if (f.source == com.calora.app.data.db.FoodSource.COMMUNITY) c.community.loadCache()
                 c.catalog.forFood(f)?.let { r ->
                     val seed = c.foods.seedByName()
@@ -251,9 +253,18 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         GramStepper(
             vm.grams, { vm.grams = it; vm.error = null },
             presets = buildList {
+                // Household measures first: people count eggs and spoons, not grams.
+                vm.units.forEach { u ->
+                    add("1 ${u.label} · ${Fmt.grams(u.grams)} г" to u.grams)
+                    if (u.grams * 2 <= 600) add("2 ${u.label} · ${Fmt.grams(u.grams * 2)} г" to u.grams * 2)
+                }
                 val serving = f?.servingG ?: vm.entry?.grams
-                if (serving != null && serving != 100.0) add("Порция ${Fmt.grams(serving)} г" to serving)
-                add("50 г" to 50.0); add("100 г" to 100.0); add("150 г" to 150.0); add("200 г" to 200.0)
+                if (serving != null && serving != 100.0) {
+                    if (vm.recipe != null) add("½ порции · ${Fmt.grams(serving / 2)} г" to serving / 2)
+                    add("1 порция · ${Fmt.grams(serving)} г" to serving)
+                }
+                add("100 г" to 100.0)
+                if (vm.units.isEmpty()) { add("50 г" to 50.0); add("150 г" to 150.0); add("200 г" to 200.0) }
             },
             error = vm.error,
         )

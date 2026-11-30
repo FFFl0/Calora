@@ -264,7 +264,10 @@ fun GramStepper(
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
             ) {
-                presets.take(5).forEach { (label, g) -> Tag(label, onClick = { onGrams(fmtGrams(g)) }) }
+                val current = grams.replace(',', '.').toDoubleOrNull()
+                presets.distinctBy { it.second }.take(8).forEach { (label, g) ->
+                    Tag(label, selected = current != null && kotlin.math.abs(current - g) < 0.05, onClick = { onGrams(fmtGrams(g)) })
+                }
             }
         }
     }

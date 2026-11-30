@@ -75,6 +75,24 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
 
     suspend fun seedByName(): Map<String, FoodEntity> = foods.seedRows().associateBy { it.name }
 
+    /** Household measures for catalogue foods (assets/food_units.json): "шт" → 55 г and so on. */
+    data class HouseUnit(val label: String, val grams: Double)
+
+    private val units: Map<String, List<HouseUnit>> by lazy {
+        runCatching {
+            val obj = Network.json.parseToJsonElement(context.assets.open("food_units.json").bufferedReader().use { it.readText() })
+            (obj as kotlinx.serialization.json.JsonObject).mapValues { (_, v) ->
+                (v as kotlinx.serialization.json.JsonArray).map { u ->
+                    val a = u as kotlinx.serialization.json.JsonArray
+                    HouseUnit((a[0] as kotlinx.serialization.json.JsonPrimitive).content, (a[1] as kotlinx.serialization.json.JsonPrimitive).content.toDouble())
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    fun unitsFor(food: FoodEntity?): List<HouseUnit> =
+        if (food == null || food.source != FoodSource.SEED) emptyList() else units[food.name].orEmpty()
+
     suspend fun byId(id: String) = foods.byId(id)
     fun observe(id: String) = foods.observe(id)
 
@@ -155,7 +173,7 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
         else foods.removeFavorite(userId, foodId)
     }
 
-    companion object { const val SEED_VERSION = 4 }
+    companion object { const val SEED_VERSION = 5 }
 
     private fun OffProduct.toEntity(fallbackCode: String? = null): FoodEntity? {
         val name = displayName ?: return null
