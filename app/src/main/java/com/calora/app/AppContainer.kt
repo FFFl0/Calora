@@ -17,6 +17,7 @@ import com.calora.app.export.ExportRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** Manual dependency graph — one instance of each repository per process. */
 class AppContainer(context: Context) {
@@ -31,7 +32,13 @@ class AppContainer(context: Context) {
     val profiles = ProfileRepository(db)
     val recipes = RecipeRepository(db)
     val sync = SyncRepository(db, settings, auth)
+    val community = com.calora.app.data.repo.CommunityRepository(context, db, settings, auth, catalog)
     val premium = PremiumRepository(context, settings, appScope)
     val analyzer = MealAnalyzer(context)
     val export = ExportRepository(context, db)
+
+    init {
+        // Approved community recipes: cached copy first, then a refresh when online.
+        if (community.available) appScope.launch { community.loadCache(); community.refreshApproved() }
+    }
 }

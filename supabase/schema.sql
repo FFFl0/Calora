@@ -75,3 +75,91 @@ begin
     execute format('create policy "own rows" on public.%I for all using (auth.uid() = user_id) with check (auth.uid() = user_id)', t);
   end loop;
 end $$;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Community recipes with moderation.
+-- A user submits one of their recipes (status 'pending'); a moderator approves or
+-- rejects it; approved recipes are readable by everyone, including signed-out
+-- clients (anon key), and appear in every user's recipe catalogue.
+--
+-- Make someone a moderator (SQL editor):
+--   insert into public.moderators (user_id) select id from auth.users where email = 'you@example.com';
+-- ─────────────────────────────────────────────────────────────────────────────
+
+create table if not exists public.moderators (
+  user_id uuid primary key references auth.users on delete cascade
+);
+alter table public.moderators enable row level security;
+drop policy if exists "see own moderator row" on public.moderators;
+create policy "see own moderator row" on public.moderators for select using (auth.uid() = user_id);
+
+create or replace function public.is_moderator() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.moderators where user_id = auth.uid());
+$$;
+
+create table if not exists public.community_recipes (
+  id uuid primary key,                       -- the author's local recipe id
+  author_id uuid not null references auth.users on delete cascade default auth.uid(),
+  author_name text not null default '',
+  title text not null check (char_length(title) between 2 and 80),
+  servings int not null check (servings between 1 and 50),
+  yield_g double precision not null check (yield_g between 10 and 20000),
+  -- [{name, grams, kcal_100, protein_100, fat_100, carbs_100}]
+  ingredients jsonb not null check (jsonb_typeof(ingredients) = 'array' and jsonb_array_length(ingredients) between 1 and 60),
+  steps jsonb not null default '[]' check (jsonb_typeof(steps) = 'array' and jsonb_array_length(steps) <= 40),
+  photo_url text,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  reject_reason text not null default '',
+  reviewed_by uuid references auth.users on delete set null,
+  reviewed_at bigint,
+  created_at bigint not null,
+  updated_at bigint not null
+);
+create index if not exists community_status on public.community_recipes (status, updated_at);
+create index if not exists community_author on public.community_recipes (author_id);
+
+alter table public.community_recipes enable row level security;
+drop policy if exists "read approved, own or as moderator" on public.community_recipes;
+drop policy if exists "submit own as pending" on public.community_recipes;
+drop policy if exists "resubmit own as pending" on public.community_recipes;
+drop policy if exists "moderators review" on public.community_recipes;
+drop policy if exists "delete own or as moderator" on public.community_recipes;
+
+create policy "read approved, own or as moderator" on public.community_recipes for select
+  using (status = 'approved' or author_id = auth.uid() or public.is_moderator());
+-- Authors can only ever write 'pending': every edit goes back to moderation.
+create policy "submit own as pending" on public.community_recipes for insert
+  with check (author_id = auth.uid() and status = 'pending' and reviewed_by is null);
+create policy "resubmit own as pending" on public.community_recipes for update
+  using (author_id = auth.uid())
+  with check (author_id = auth.uid() and status = 'pending');
+
+-- A row going back to 'pending' loses the previous review, whoever sent it.
+create or replace function public.community_reset_review() returns trigger
+language plpgsql as $$
+begin
+  if new.status = 'pending' then
+    new.reviewed_by := null; new.reviewed_at := null; new.reject_reason := '';
+  end if;
+  return new;
+end $$;
+drop trigger if exists community_reset_review on public.community_recipes;
+create trigger community_reset_review before insert or update on public.community_recipes
+  for each row execute function public.community_reset_review();
+create policy "moderators review" on public.community_recipes for update
+  using (public.is_moderator()) with check (public.is_moderator());
+create policy "delete own or as moderator" on public.community_recipes for delete
+  using (author_id = auth.uid() or public.is_moderator());
+
+grant select on public.community_recipes to anon;
+
+-- Recipe photos: public read; each user writes only inside a folder named by their id.
+insert into storage.buckets (id, name, public) values ('recipe-photos', 'recipe-photos', true)
+  on conflict (id) do nothing;
+drop policy if exists "recipe photos: upload own" on storage.objects;
+drop policy if exists "recipe photos: replace own" on storage.objects;
+create policy "recipe photos: upload own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "recipe photos: replace own" on storage.objects for update to authenticated
+  using (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);

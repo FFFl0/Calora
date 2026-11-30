@@ -10,7 +10,7 @@ import kotlinx.serialization.Transient
 enum class Sex { FEMALE, MALE }
 enum class Goal { LOSE, MAINTAIN, GAIN }
 enum class Meal { BREAKFAST, LUNCH, DINNER, SNACK }
-enum class FoodSource { SEED, OFF, CUSTOM, RECIPE }
+enum class FoodSource { SEED, OFF, CUSTOM, RECIPE, COMMUNITY }
 enum class UnitSystem { METRIC, IMPERIAL }
 
 /** Activity multiplier for TDEE (FAO/WHO PAL bands). */

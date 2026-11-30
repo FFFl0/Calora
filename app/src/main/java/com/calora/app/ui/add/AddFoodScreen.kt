@@ -218,7 +218,7 @@ private fun Method(title: String, sub: String, icon: ImageVector, modifier: Modi
 private fun FoodEntityRow(f: FoodEntity, nav: NavHostController, date: LocalDate, meal: Meal, onQuick: () -> Unit) {
     val sub = listOf(
         f.brand.takeIf { it.isNotBlank() },
-        when (f.source) { FoodSource.RECIPE -> "рецепт"; FoodSource.CUSTOM -> "мой продукт"; else -> f.category.takeIf { it.isNotBlank() } },
+        when (f.source) { FoodSource.RECIPE -> "рецепт"; FoodSource.COMMUNITY -> "сообщество"; FoodSource.CUSTOM -> "мой продукт"; else -> f.category.takeIf { it.isNotBlank() } },
         "порция ${Fmt.grams(f.servingG)} г",
     ).filterNotNull().joinToString(" · ")
     FoodRow(f.name, sub, f.kcal100, f.imageUrl, onClick = { nav.navigate(Routes.food(f.id, date, meal)) }, onQuick = onQuick)

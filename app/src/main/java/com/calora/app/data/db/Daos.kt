@@ -55,6 +55,9 @@ interface FoodDao {
     @Query("SELECT * FROM foods WHERE source = 'SEED' AND deleted = 0")
     suspend fun seedRows(): List<FoodEntity>
 
+    @Query("SELECT * FROM foods WHERE source = 'COMMUNITY'")
+    suspend fun communityRows(): List<FoodEntity>
+
     @Upsert
     suspend fun upsertAll(foods: List<FoodEntity>)
 

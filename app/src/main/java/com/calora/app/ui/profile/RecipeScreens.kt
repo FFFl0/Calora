@@ -100,6 +100,9 @@ class RecipesViewModel(c: AppContainer, userId: String) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     var catalog by mutableStateOf<List<CatalogCard>>(emptyList()); private set
+    var community by mutableStateOf<List<CatalogCard>>(emptyList()); private set
+    var moderator by mutableStateOf(false); private set
+    val communityAvailable = c.community.available
 
     init {
         viewModelScope.launch {
@@ -109,6 +112,17 @@ class RecipesViewModel(c: AppContainer, userId: String) : ViewModel() {
                 val dish = seed[r.food]
                 CatalogCard(r, dish?.id, (dish?.kcal100 ?: 0.0) * r.servingG / 100)
             }
+        }
+        if (c.community.available) viewModelScope.launch {
+            c.community.loadCache(); showCommunity(c)
+            c.community.refreshApproved(); showCommunity(c)
+            moderator = c.community.isModerator(userId)
+        }
+    }
+
+    private fun showCommunity(c: AppContainer) {
+        community = c.catalog.community.map { r ->
+            CatalogCard(r, r.foodId, c.catalog.resolve(r) { null }.sumOf { it.total.kcal } / r.servings)
         }
     }
 }
@@ -132,13 +146,33 @@ fun RecipesScreen(nav: NavHostController) {
         Spacer(Modifier.height(Space.section))
         SectionHead("Готовые рецепты Calora · ${vm.catalog.size}", index = "02")
         Text("Состав, шаги и КБЖУ, рассчитанные по ингредиентам.", style = Calora.type.small, color = Calora.colors.inkMute, modifier = Modifier.padding(top = 4.dp, bottom = Space.m))
-        vm.catalog.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(bottom = Space.l), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { card ->
-                    CatalogTile(card, Modifier.weight(1f)) { card.foodId?.let { nav.navigate(Routes.food(it, LocalDate.now(), null)) } }
-                }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+        CatalogGrid(vm.catalog, nav)
+
+        if (vm.communityAvailable) {
+            Spacer(Modifier.height(Space.section))
+            SectionHead("Рецепты сообщества · ${vm.community.size}", index = "03")
+            Text(
+                "Рецепты пользователей Calora, прошедшие модерацию. Чтобы поделиться своим, откройте его в «Мои рецепты» и нажмите «Опубликовать».",
+                style = Calora.type.small, color = Calora.colors.inkMute, modifier = Modifier.padding(top = 4.dp, bottom = Space.m),
+            )
+            if (vm.community.isEmpty()) Text("Пока пусто — станьте первым автором.", style = Calora.type.body, color = Calora.colors.inkSoft)
+            else CatalogGrid(vm.community, nav)
+            if (vm.moderator) {
+                Spacer(Modifier.height(Space.l))
+                CaloraButton("Модерация рецептов", { nav.navigate(Routes.MODERATION) }, Modifier.fillMaxWidth(), tone = ButtonTone.Outline)
             }
+        }
+    }
+}
+
+@Composable
+private fun CatalogGrid(cards: List<CatalogCard>, nav: NavHostController) {
+    cards.chunked(2).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = Space.l), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            row.forEach { card ->
+                CatalogTile(card, Modifier.weight(1f)) { card.foodId?.let { nav.navigate(Routes.food(it, LocalDate.now(), null)) } }
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -154,7 +188,8 @@ private fun CatalogTile(card: CatalogCard, modifier: Modifier, onClick: () -> Un
         }
         Spacer(Modifier.height(8.dp))
         Text(card.recipe.title, style = Calora.type.bodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text("${Fmt.kcal(card.kcalPerServing)} ККАЛ · ${card.recipe.time.uppercase()}", style = Calora.type.label, color = c.inkMute, maxLines = 1)
+        val meta = card.recipe.author?.let { "АВТОР: ${it.uppercase()}" } ?: card.recipe.time.uppercase()
+        Text("${Fmt.kcal(card.kcalPerServing)} ККАЛ · $meta", style = Calora.type.label, color = c.inkMute, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -213,6 +248,41 @@ class RecipeEditorViewModel(private val c: AppContainer, private val userId: Str
                 onDone(r.foodId)
             } catch (e: RecipeLimitReached) { limit = true; error = e.message }
             catch (e: Exception) { error = e.message } finally { saving = false }
+        }
+    }
+
+    // ── Publishing to the community catalogue ──
+    val communityAvailable = c.community.available
+    var submission by mutableStateOf<com.calora.app.data.repo.CommunityRecipe?>(null); private set
+    var publishing by mutableStateOf(false); private set
+    var publishError by mutableStateOf<String?>(null); private set
+    var publishChecked by mutableStateOf(false); private set
+
+    fun loadSubmission() {
+        if (id == null || !communityAvailable) return
+        viewModelScope.launch {
+            submission = runCatching { c.community.mySubmissions(userId)[id] }.getOrNull()
+            publishChecked = true
+        }
+    }
+
+    fun publish(onDone: () -> Unit) {
+        val rid = id ?: return
+        publishing = true; publishError = null
+        viewModelScope.launch {
+            try { submission = c.community.submit(userId, rid); onDone() }
+            catch (e: Exception) { publishError = e.message ?: "Не удалось отправить рецепт" }
+            finally { publishing = false }
+        }
+    }
+
+    fun withdraw() {
+        val rid = id ?: return
+        publishing = true; publishError = null
+        viewModelScope.launch {
+            try { c.community.withdraw(rid); submission = null; c.community.refreshApproved() }
+            catch (e: Exception) { publishError = e.message }
+            finally { publishing = false }
         }
     }
 
@@ -292,8 +362,41 @@ fun RecipeEditorScreen(nav: NavHostController, id: String?) {
             if (vm.limit) { Spacer(Modifier.height(8.dp)); CaloraButton("Снять лимит с Premium", { nav.navigate(Routes.PREMIUM) }, Modifier.fillMaxWidth(), tone = ButtonTone.Tomato) }
         }
         if (vm.lines.size == 1) { Spacer(Modifier.height(Space.l)); NoteBlock("Рецепт из одного продукта — возможно, удобнее добавить продукт напрямую.") }
+        if (id != null && vm.communityAvailable) {
+            androidx.compose.runtime.LaunchedEffect(id) { vm.loadSubmission() }
+            Spacer(Modifier.height(Space.section))
+            PublishBlock(vm, onPublished = { scope.launch { snackbar.showSnackbar("Рецепт отправлен на модерацию") } })
+        }
     }
     if (picker) FoodPickerSheet(onDismiss = { picker = false }, search = vm::search) { vm.add(it); picker = false }
+}
+
+/** Status of the recipe in the community catalogue and the action that fits it. */
+@Composable
+private fun PublishBlock(vm: RecipeEditorViewModel, onPublished: () -> Unit) {
+    val c = Calora.colors
+    val sub = vm.submission
+    SectionHead("Публикация", index = "03")
+    Spacer(Modifier.height(Space.m))
+    val (status, note) = when (sub?.status) {
+        null -> "НЕ ОПУБЛИКОВАН" to "Поделитесь рецептом с другими пользователями Calora. Перед публикацией его проверит модератор: название, состав, вес и шаги приготовления. Публикуется сохранённая версия рецепта."
+        com.calora.app.data.repo.CommunityRecipe.STATUS_PENDING -> "НА МОДЕРАЦИИ" to "Рецепт ждёт проверки. Если вы измените и сохраните его, отправьте ещё раз — на проверку уйдёт новая версия."
+        com.calora.app.data.repo.CommunityRecipe.STATUS_APPROVED -> "ОПУБЛИКОВАН" to "Рецепт виден всем в разделе «Рецепты сообщества». Если отправить изменения, до проверки он будет скрыт."
+        else -> "ОТКЛОНЁН" to ("Причина: " + sub.rejectReason.ifBlank { "не указана" } + ". Исправьте рецепт, сохраните и отправьте снова.")
+    }
+    Text(status, style = Calora.type.labelStrong, color = when (sub?.status) {
+        com.calora.app.data.repo.CommunityRecipe.STATUS_APPROVED -> c.olive
+        com.calora.app.data.repo.CommunityRecipe.STATUS_REJECTED -> c.tomato
+        else -> c.inkMute
+    })
+    Text(note, style = Calora.type.small, color = c.inkSoft, modifier = Modifier.padding(top = 4.dp, bottom = Space.m))
+    vm.publishError?.let { ErrorBlock(it); Spacer(Modifier.height(8.dp)) }
+    if (!vm.publishChecked) { SkeletonRows(1); return }
+    CaloraButton(
+        if (sub == null) "Опубликовать в каталоге" else "Отправить на проверку снова",
+        { vm.publish(onPublished) }, Modifier.fillMaxWidth(), tone = ButtonTone.Outline, loading = vm.publishing,
+    )
+    if (sub != null) TextAction(if (sub.status == com.calora.app.data.repo.CommunityRecipe.STATUS_APPROVED) "Снять с публикации" else "Отозвать заявку", onClick = vm::withdraw)
 }
 
 private fun recipePhotoFile(context: Context): File =

@@ -27,6 +27,7 @@ object Routes {
     const val REMINDERS = "profile/reminders"
     const val PREMIUM = "premium"
     const val RECIPES = "recipes"
+    const val MODERATION = "recipes/moderation"
     const val RECIPE = "recipe/{id}"
     const val MY_FOODS = "myfoods"
     const val AI_KEY = "profile/ai"

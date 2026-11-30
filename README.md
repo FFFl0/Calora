@@ -75,6 +75,18 @@ Requirements: JDK 17+ and Android SDK 35.
 
 Without these keys the app runs in local-only mode, and Profile shows sync as unavailable.
 
+### Community recipes (moderated)
+
+Users with a cloud account can publish their own recipes. A recipe becomes visible to everyone only after a moderator approves it.
+
+* The tables, RLS policies and the `recipe-photos` storage bucket are in `supabase/schema.sql`. Run it again to add them to an existing project.
+* To make someone a moderator, run in the SQL editor:
+  ```sql
+  insert into public.moderators (user_id) select id from auth.users where email = 'you@example.com';
+  ```
+  Moderators see a «Модерация рецептов» button on the Recipes screen. They approve a recipe or reject it with a reason, which the author sees.
+* Authors can only ever write `pending`: every edit sends the recipe back to moderation, and a trigger clears the previous review. Approved recipes are readable with the anon key, cached on the device and searchable offline.
+
 ### Premium photo analysis
 
 Each user picks a service (Claude, ChatGPT, Gemini or OpenRouter) and enters their own API key in Profile → «Анализ фото». The key is stored only on the device. For a public release it's better to proxy requests through your own backend (for example a Supabase Edge Function) and not ship a key in the client.

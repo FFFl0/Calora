@@ -174,6 +174,7 @@ private fun MainGraph() {
                 composable(Routes.REMINDERS) { RemindersScreen(nav) }
                 composable(Routes.PREMIUM) { PremiumScreen(nav) }
                 composable(Routes.RECIPES) { RecipesScreen(nav) }
+                composable(Routes.MODERATION) { com.calora.app.ui.profile.ModerationScreen(nav) }
                 composable(Routes.RECIPE, arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                     RecipeEditorScreen(nav, e.str("id")?.takeIf { it != "new" })
                 }

@@ -5,7 +5,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -34,6 +36,39 @@ interface SupabaseApi {
         @Body rows: JsonArray,
         @Header("Prefer") prefer: String = "resolution=merge-duplicates,return=minimal",
     )
+
+    @PATCH("rest/v1/{table}")
+    suspend fun update(
+        @Header("Authorization") bearer: String,
+        @Path("table") table: String,
+        @QueryMap filters: Map<String, String>,
+        @Body row: JsonObject,
+        @Header("Prefer") prefer: String = "return=minimal",
+    )
+
+    @DELETE("rest/v1/{table}")
+    suspend fun delete(
+        @Header("Authorization") bearer: String,
+        @Path("table") table: String,
+        @QueryMap filters: Map<String, String>,
+    )
+
+    /** Supabase Storage upload; [path] is "<folder>/<file>". */
+    @POST("storage/v1/object/{bucket}/{path}")
+    suspend fun upload(
+        @Header("Authorization") bearer: String,
+        @Path("bucket") bucket: String,
+        @Path("path", encoded = true) path: String,
+        @Body body: okhttp3.RequestBody,
+        @Header("x-upsert") upsert: String = "true",
+    ): JsonObject
+
+    /** Anonymous read: no Authorization header, so the anon key applies. */
+    @GET("rest/v1/{table}")
+    suspend fun selectPublic(
+        @Path("table") table: String,
+        @QueryMap filters: Map<String, String>,
+    ): List<JsonObject>
 
     @GET("rest/v1/{table}")
     suspend fun select(

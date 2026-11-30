@@ -102,6 +102,7 @@ class FoodDetailViewModel(
                 if (f == null) notFound = true else { food = f; if (grams.isEmpty()) grams = Fmt.grams(f.servingG) }
             }
             food?.let { f ->
+                if (f.source == com.calora.app.data.db.FoodSource.COMMUNITY) c.community.loadCache()
                 c.catalog.forFood(f)?.let { r ->
                     val seed = c.foods.seedByName()
                     recipe = r; composition = c.catalog.resolve(r) { seed[it] }
@@ -212,6 +213,9 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
             vm.recipe?.credit?.let { cr ->
                 Text("ФОТО: ${cr.author.uppercase()} · ${cr.license} · WIKIMEDIA COMMONS", style = Calora.type.label, color = c.inkMute, modifier = Modifier.padding(top = 6.dp))
             }
+            vm.recipe?.takeIf { it.community }?.let { r ->
+                Text("РЕЦЕПТ ОТ ${(r.author ?: "пользователя Calora").uppercase()} · ПРОВЕРЕН МОДЕРАТОРОМ", style = Calora.type.label, color = c.inkMute, modifier = Modifier.padding(top = 6.dp))
+            }
             Spacer(Modifier.height(Space.l))
         }
         vm.entry?.photoUri?.let {
@@ -221,7 +225,7 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val src = when (f?.source) {
                 FoodSource.SEED -> "Справочник Calora"; FoodSource.OFF -> "Open Food Facts"
-                FoodSource.CUSTOM -> "Мой продукт"; FoodSource.RECIPE -> "Мой рецепт"; null -> if (vm.entry?.estimated == true) "Оценка по фото" else "Запись"
+                FoodSource.CUSTOM -> "Мой продукт"; FoodSource.RECIPE -> "Мой рецепт"; FoodSource.COMMUNITY -> "Рецепт сообщества"; null -> if (vm.entry?.estimated == true) "Оценка по фото" else "Запись"
             }
             Tag(src)
             if (f?.barcode != null) Tag(f.barcode)
