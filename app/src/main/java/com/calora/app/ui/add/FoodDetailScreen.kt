@@ -1,5 +1,10 @@
 package com.calora.app.ui.add
 
+import androidx.compose.runtime.remember
+import kotlin.math.roundToInt
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -92,6 +97,8 @@ class FoodDetailViewModel(
     /** Daily targets, for "share of the day" hints. */
     var targets by mutableStateOf<com.calora.app.data.db.ProfileEntity?>(null); private set
     /** Catalogue categories that are dishes rather than ingredients. */
+    fun unitsByName(name: String) = c.foods.unitsByName(name)
+
     val isDish: Boolean get() = recipe != null || food?.source == FoodSource.RECIPE || food?.source == FoodSource.COMMUNITY ||
         food?.category in setOf("Блюда", "Супы", "Салаты", "Фастфуд")
 
@@ -290,7 +297,7 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         RuledTabs(Meal.entries, vm.meal, { vm.meal = it }, { it.title })
         Spacer(Modifier.height(Space.section))
 
-        vm.recipe?.let { r -> RecipeComposition(r, vm.composition, vm.gramsValue ?: r.servingG) }
+        vm.recipe?.let { r -> RecipeComposition(r, vm.composition, vm.gramsValue ?: r.servingG, unitsOf = { n -> vm.unitsByName(n) }) }
 
         // Reference: per 100 g
         Kicker("Пищевая ценность на 100 г")
@@ -328,17 +335,31 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
  * a toggle rescales it to the portion chosen above: share = batch grams × portion ÷ cooked yield.
  */
 @Composable
-private fun RecipeComposition(r: CatalogRecipe, parts: List<ResolvedIngredient>, portionG: Double) {
+private fun RecipeComposition(
+    r: CatalogRecipe, parts: List<ResolvedIngredient>, portionG: Double,
+    unitsOf: (String) -> List<com.calora.app.data.repo.FoodRepository.HouseUnit>,
+) {
     val c = Calora.colors
-    var perPortion by rememberSaveable { mutableStateOf(false) }
-    val k = if (perPortion) portionG / r.yieldG else 1.0
-    val servingsText = "${r.servings} ${Fmt.plural(r.servings, "порция", "порции", "порций")}"
+    var perPortion by rememberSaveable(r.id) { mutableStateOf(false) }
+    // Scaling: cook for any number of servings; every weight is multiplied by servings ÷ recipe servings.
+    var servings by rememberSaveable(r.id) { mutableStateOf(r.servings) }
+    var shopping by remember { mutableStateOf(false) }
+    val k = if (perPortion) portionG / r.yieldG else servings.toDouble() / r.servings
+    val servingsText = "$servings ${Fmt.plural(servings, "порция", "порции", "порций")}"
     com.calora.app.ui.components.SectionHead("Состав", index = "01")
-    Text("Готовое блюдо: $servingsText по ${Fmt.grams(r.servingG)} г, всего ${Fmt.grams(r.yieldG)} г · ${r.time}",
-        style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 8.dp))
-    Row(Modifier.padding(top = 12.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Tag("На всё блюдо · $servingsText", selected = !perPortion, onClick = { perPortion = false })
-        Tag("На порцию ${Fmt.grams(portionG)} г", selected = perPortion, onClick = { perPortion = true })
+    Text(
+        "По рецепту: ${r.servings} ${Fmt.plural(r.servings, "порция", "порции", "порций")} по ${Fmt.grams(r.servingG)} г, всего ${Fmt.grams(r.yieldG)} г" + (r.time.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+        style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 8.dp),
+    )
+    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Готовлю на", style = Calora.type.body, color = c.ink, modifier = Modifier.weight(1f))
+        CaloraIconButton(CaloraIcons.Minus, "Меньше порций", { perPortion = false; servings = (servings - 1).coerceAtLeast(1) }, background = c.sand, size = 40.dp, iconSize = 16.dp)
+        Text(servingsText, style = Calora.type.bodyStrong, color = if (perPortion) c.inkMute else c.ink, modifier = Modifier.width(104.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        CaloraIconButton(CaloraIcons.Plus, "Больше порций", { perPortion = false; servings = (servings + 1).coerceAtMost(50) }, background = c.sand, size = 40.dp, iconSize = 16.dp)
+    }
+    Row(Modifier.padding(top = 10.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Tag("На $servingsText", selected = !perPortion, onClick = { perPortion = false })
+        Tag("На мою порцию ${Fmt.grams(portionG)} г", selected = perPortion, onClick = { perPortion = true })
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         Text("ПРОДУКТ", style = Calora.type.label, color = c.inkMute, modifier = Modifier.weight(1f))
@@ -347,7 +368,10 @@ private fun RecipeComposition(r: CatalogRecipe, parts: List<ResolvedIngredient>,
     }
     parts.forEach { p ->
         Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(p.name, style = Calora.type.body, color = c.ink, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(p.name, style = Calora.type.body, color = c.ink)
+                unitHint(p.grams * k, unitsOf(p.name))?.let { Text(it, style = Calora.type.small, color = c.inkMute) }
+            }
             Text("${Fmt.grams(p.grams * k)} г", style = Calora.type.bodyStrong, color = c.ink, modifier = Modifier.width(72.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             Text(Fmt.kcal(p.total.kcal * k), style = Calora.type.small, color = c.inkMute, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
@@ -360,9 +384,12 @@ private fun RecipeComposition(r: CatalogRecipe, parts: List<ResolvedIngredient>,
     }
     Text(
         if (perPortion) "Сколько продуктов приходится на вашу порцию. Вес сырых продуктов отличается от веса готового блюда: вода частично выкипает или впитывается."
-        else "Продукты на всю кастрюлю. После приготовления получится ${Fmt.grams(r.yieldG)} г — КБЖУ на 100 г считаются по составу и весу готового блюда.",
+        else "Продукты на $servingsText. После приготовления получится около ${Fmt.grams(r.yieldG * k)} г. КБЖУ на 100 г от числа порций не зависят.",
         style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 4.dp),
     )
+    Spacer(Modifier.height(Space.m))
+    CaloraButton("Список покупок на $servingsText", { perPortion = false; shopping = true }, Modifier.fillMaxWidth(), tone = ButtonTone.Outline, icon = CaloraIcons.Check)
+    if (shopping) ShoppingSheet(r.title, servingsText, parts.filter { it.name != "Вода" }.map { it.name to it.grams * servings / r.servings }, unitsOf) { shopping = false }
     Spacer(Modifier.height(Space.section))
     com.calora.app.ui.components.SectionHead("Как готовить", index = "02")
     r.steps.forEachIndexed { i, s ->
@@ -401,3 +428,51 @@ fun MacroTriplet(t: Macros) {
     }
 }
 
+
+/** "≈ 3 шт" for weights that read better as pieces or spoons; null when grams are clearer. */
+private fun unitHint(grams: Double, units: List<com.calora.app.data.repo.FoodRepository.HouseUnit>): String? {
+    val u = units.firstOrNull() ?: return null
+    if (u.label == "тарелка" || u.label == "порция сухих") return null
+    val n = grams / u.grams
+    if (n < 0.5 || n > 30) return null
+    val rounded = if (n < 3) (n * 2).roundToInt() / 2.0 else n.roundToInt().toDouble()
+    return "≈ ${Fmt.decimal(rounded)} ${u.label}"
+}
+
+/** Ingredients to buy, with tick boxes and sharing to any messenger or notes app. */
+@Composable
+private fun ShoppingSheet(
+    title: String, servingsText: String, items: List<Pair<String, Double>>,
+    unitsOf: (String) -> List<com.calora.app.data.repo.FoodRepository.HouseUnit>, onDismiss: () -> Unit,
+) {
+    val c = Calora.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val checked = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    fun line(name: String, g: Double): String {
+        val grams = if (g >= 50) (g / 5).roundToInt() * 5.0 else g
+        return "$name — ${Fmt.grams(grams)} г" + (unitHint(g, unitsOf(name))?.let { " ($it)" } ?: "")
+    }
+    com.calora.app.ui.components.CaloraSheet(onDismiss) {
+        Kicker("Список покупок")
+        Text("$title · $servingsText", style = Calora.type.title, color = c.ink, modifier = Modifier.padding(top = 4.dp, bottom = Space.m))
+        items.forEach { (name, g) ->
+            val done = checked[name] == true
+            Row(Modifier.fillMaxWidth().clickable { checked[name] = !done }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(20.dp).border(1.5.dp, if (done) c.olive else c.inkMute, Corners.control).background(if (done) c.olive else androidx.compose.ui.graphics.Color.Transparent, Corners.control), contentAlignment = Alignment.Center) {
+                    if (done) androidx.compose.material3.Icon(CaloraIcons.Check, null, tint = c.paper, modifier = Modifier.size(14.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(line(name, g), style = Calora.type.body, color = if (done) c.inkMute else c.ink,
+                    textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+            }
+            Hairline()
+        }
+        Text("Соль, специи и вода в список не входят.", style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 8.dp))
+        Spacer(Modifier.height(Space.l))
+        CaloraButton("Поделиться списком", {
+            val text = "Покупки: $title ($servingsText)\n" + items.filter { checked[it.first] != true }.joinToString("\n") { "• " + line(it.first, it.second) }
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+            context.startActivity(android.content.Intent.createChooser(send, "Список покупок"))
+        }, Modifier.fillMaxWidth(), tone = ButtonTone.Tomato)
+    }
+}

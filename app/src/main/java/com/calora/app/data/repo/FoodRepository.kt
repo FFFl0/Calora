@@ -90,6 +90,8 @@ class FoodRepository(private val context: Context, private val db: CaloraDatabas
         }.getOrDefault(emptyMap())
     }
 
+    fun unitsByName(name: String): List<HouseUnit> = units[name].orEmpty()
+
     fun unitsFor(food: FoodEntity?): List<HouseUnit> =
         if (food == null || food.source != FoodSource.SEED) emptyList() else units[food.name].orEmpty()
 
