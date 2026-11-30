@@ -32,6 +32,7 @@ data class CatalogRecipe(
     val yieldG: Double,
     val ingredients: List<CatalogIngredient>,
     val steps: List<String>,
+    val tips: List<String> = emptyList(),
     val photo: String? = null,
     val credit: PhotoCredit? = null,
 ) {

@@ -153,7 +153,7 @@ class FoodDetailViewModel(
                 val saved = c.recipes.save(
                     userId, null, r.title,
                     composition.map { IngredientDraft(it.foodId, it.name, it.grams, it.per100.kcal, it.per100.protein, it.per100.fat, it.per100.carbs) },
-                    r.yieldG, r.servings, r.steps.mapIndexed { i, s -> "${i + 1}. $s" }.joinToString("\n"),
+                    r.yieldG, r.servings, (r.steps.mapIndexed { i, s -> "${i + 1}. $s" } + r.tips.map { "Совет: $it" }).joinToString("\n"),
                     c.settings.get(userId).premium, photoUri = r.photoUri,
                 )
                 onDone(saved.id, null)
@@ -337,6 +337,17 @@ private fun RecipeComposition(r: CatalogRecipe, parts: List<ResolvedIngredient>,
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
             Text("%02d".format(i + 1), style = Calora.type.labelStrong, color = c.tomato, modifier = Modifier.width(32.dp).padding(top = 3.dp))
             Text(s, style = Calora.type.body, color = c.ink, modifier = Modifier.weight(1f))
+        }
+        if (i < r.steps.lastIndex) com.calora.app.ui.components.Hairline()
+    }
+    if (r.tips.isNotEmpty()) {
+        Spacer(Modifier.height(Space.section))
+        com.calora.app.ui.components.SectionHead("Советы", index = "03")
+        r.tips.forEach { t ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Text("—", style = Calora.type.bodyStrong, color = c.olive, modifier = Modifier.width(32.dp))
+                Text(t, style = Calora.type.body, color = c.inkSoft, modifier = Modifier.weight(1f))
+            }
         }
     }
     Spacer(Modifier.height(Space.section))
