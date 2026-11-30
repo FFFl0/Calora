@@ -59,6 +59,9 @@ create table if not exists public.recipes (
   updated_at bigint not null, deleted boolean not null default false
 );
 
+-- Added in app 1.0.7; safe to re-run on an existing project.
+alter table public.day_logs add column if not exists water_ml int not null default 0;
+
 -- Incremental pull uses updated_at > last_sync.
 create index if not exists foods_user_upd on public.foods (user_id, updated_at);
 create index if not exists diary_user_upd on public.diary_entries (user_id, updated_at);

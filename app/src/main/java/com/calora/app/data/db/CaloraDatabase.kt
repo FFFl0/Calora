@@ -26,9 +26,9 @@ class Converters {
     entities = [
         UserEntity::class, ProfileEntity::class, FoodEntity::class, FavoriteEntity::class,
         DiaryEntryEntity::class, WeightEntity::class, DayLogEntity::class,
-        RecipeEntity::class, RecipeIngredientEntity::class,
+        RecipeEntity::class, RecipeIngredientEntity::class, MealSetEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -40,17 +40,27 @@ abstract class CaloraDatabase : RoomDatabase() {
     abstract fun weights(): WeightDao
     abstract fun dayLogs(): DayLogDao
     abstract fun recipes(): RecipeDao
+    abstract fun mealSets(): MealSetDao
 
     companion object {
         fun build(context: Context): CaloraDatabase =
             Room.databaseBuilder(context, CaloraDatabase::class.java, "calora.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
 
         /** v2: photo for user recipes. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE recipes ADD COLUMN photoUri TEXT")
+            }
+        }
+
+        /** v3: water per day, saved meal sets. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE day_logs ADD COLUMN waterMl INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `meal_sets` (`id` TEXT NOT NULL, `userId` TEXT NOT NULL, `name` TEXT NOT NULL, `items` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `usedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_meal_sets_userId` ON `meal_sets` (`userId`)")
             }
         }
     }

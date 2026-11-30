@@ -135,6 +135,7 @@ data class DayLogEntity(
     val date: Long,
     @SerialName("activity_kcal") val activityKcal: Int = 0,
     val note: String = "",
+    @SerialName("water_ml") val waterMl: Int = 0,
     @SerialName("updated_at") val updatedAt: Long,
     @Transient val dirty: Boolean = true,
 )
@@ -170,4 +171,27 @@ data class RecipeIngredientEntity(
     @SerialName("protein_100") val protein100: Double,
     @SerialName("fat_100") val fat100: Double,
     @SerialName("carbs_100") val carbs100: Double,
+)
+
+/**
+ * A saved combination of foods ("мой обычный завтрак") added to the diary in one tap.
+ * [items] is a JSON array of [MealSetItem]. Device-only.
+ */
+@Entity(tableName = "meal_sets", indices = [Index("userId")])
+data class MealSetEntity(
+    @PrimaryKey val id: String,
+    val userId: String,
+    val name: String,
+    val items: String,
+    val createdAt: Long,
+    val usedAt: Long = 0,
+)
+
+@Serializable
+data class MealSetItem(
+    val foodId: String? = null,
+    val name: String,
+    val brand: String = "",
+    val grams: Double,
+    val kcal100: Double, val protein100: Double, val fat100: Double, val carbs100: Double,
 )

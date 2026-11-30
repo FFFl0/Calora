@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 data class MealGroup(val meal: Meal, val entries: List<DiaryEntryEntity>) {
     val total: Macros get() = entries.fold(Macros()) { a, e -> a + Macros(e.kcal, e.protein, e.fat, e.carbs) }
@@ -33,6 +34,7 @@ data class DayState(
     val meals: List<MealGroup> = Meal.entries.map { MealGroup(it, emptyList()) },
     val activityKcal: Int = 0,
     val note: String = "",
+    val waterMl: Int = 0,
     val weights: List<WeightEntity> = emptyList(),
     val units: com.calora.app.data.db.UnitSystem = com.calora.app.data.db.UnitSystem.METRIC,
 ) {
@@ -42,6 +44,11 @@ data class DayState(
     val remaining: Double get() = budget - eaten.kcal
     val isEmpty: Boolean get() = meals.all { it.entries.isEmpty() }
     val latestWeight: WeightEntity? get() = weights.lastOrNull()
+    /** ~30 ml per kg of body weight, rounded to a glass (250 ml), 1.5–3.5 l. */
+    val waterGoalMl: Int get() {
+        val kg = latestWeight?.weightKg ?: profile?.startWeightKg ?: return 2000
+        return ((kg * 30 / 250).roundToInt() * 250).coerceIn(1500, 3500)
+    }
     /** Change vs the measurement closest to 7 days before the latest one. */
     val weeklyDelta: Double? get() {
         val last = latestWeight ?: return null
@@ -66,7 +73,7 @@ class DayViewModel(private val c: AppContainer, private val userId: String) : Vi
             DayState(
                 loading = false, date = d, user = user, profile = profile,
                 meals = Meal.entries.map { m -> MealGroup(m, entries.filter { it.meal == m }) },
-                activityKcal = log?.activityKcal ?: 0, note = log?.note.orEmpty(), weights = weights, units = units,
+                activityKcal = log?.activityKcal ?: 0, note = log?.note.orEmpty(), waterMl = log?.waterMl ?: 0, weights = weights, units = units,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DayState())
@@ -85,6 +92,8 @@ class DayViewModel(private val c: AppContainer, private val userId: String) : Vi
     }
 
     fun setNote(note: String) = viewModelScope.launch { c.diary.setNote(userId, date.value, note) }
+
+    fun addWater(ml: Int) = viewModelScope.launch { c.diary.addWater(userId, date.value, ml) }
 
     fun delete(e: DiaryEntryEntity) = viewModelScope.launch { c.diary.delete(e) }
     fun restore(e: DiaryEntryEntity) = viewModelScope.launch { c.diary.restore(e) }

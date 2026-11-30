@@ -92,6 +92,13 @@ class DiaryRepository(private val db: CaloraDatabase) {
         logs.upsert((cur ?: DayLogEntity(userId, date.toEpochDay(), updatedAt = 0)).copy(activityKcal = kcal, updatedAt = System.currentTimeMillis(), dirty = true))
     }
 
+    /** Adds (or with a negative value removes) water, in millilitres, clamped to 0..10 l. */
+    suspend fun addWater(userId: String, date: LocalDate, deltaMl: Int) {
+        val cur = logs.get(userId, date.toEpochDay())
+        val base = cur ?: DayLogEntity(userId, date.toEpochDay(), updatedAt = 0)
+        logs.upsert(base.copy(waterMl = (base.waterMl + deltaMl).coerceIn(0, 10_000), updatedAt = System.currentTimeMillis(), dirty = true))
+    }
+
     suspend fun setNote(userId: String, date: LocalDate, note: String) {
         val cur = logs.get(userId, date.toEpochDay())
         logs.upsert((cur ?: DayLogEntity(userId, date.toEpochDay(), updatedAt = 0)).copy(note = note.take(500), updatedAt = System.currentTimeMillis(), dirty = true))

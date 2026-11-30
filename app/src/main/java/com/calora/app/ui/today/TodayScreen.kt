@@ -1,5 +1,7 @@
 package com.calora.app.ui.today
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -129,6 +131,7 @@ fun TodayScreen(nav: NavHostController) {
                         onEntry = { nav.navigate(Routes.entry(it.id)) },
                     )
                 }
+                item { WaterBlock(s.waterMl, s.waterGoalMl, onAdd = vm::addWater) }
                 item { WeightLine(s, onClick = { nav.navigate(Routes.WEIGHT) }) }
                 item { Gap(112.dp) }
             }
@@ -320,5 +323,42 @@ private fun ActivitySheet(current: Int, onDismiss: () -> Unit, onSave: (Int) -> 
             val n = if (v.isBlank()) 0 else v.toIntOrNull()
             if (n == null || n !in 0..6000) err = "От 0 до 6000 ккал" else onSave(n)
         }, Modifier.fillMaxWidth())
+    }
+}
+
+/** Water for the day: glasses of 250 ml against a goal from body weight. */
+@Composable
+private fun WaterBlock(ml: Int, goalMl: Int, onAdd: (Int) -> Unit) {
+    val c = Calora.colors
+    val glasses = (goalMl / 250).coerceAtLeast(1)
+    val filled = ml / 250
+    Column(Modifier.padding(horizontal = Space.gutter)) {
+        Gap(Space.section)
+        SectionHead("Вода", index = "04")
+        Gap(Space.m)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(Fmt.decimal(ml / 1000.0), style = Calora.type.figure, color = c.ink)
+            Text(" из ${Fmt.decimal(goalMl / 1000.0)} л", style = Calora.type.body, color = c.inkMute, modifier = Modifier.padding(bottom = 6.dp))
+            Spacer(Modifier.weight(1f))
+            if (ml >= goalMl) Text("НОРМА ВЫПОЛНЕНА", style = Calora.type.labelStrong, color = c.olive, modifier = Modifier.padding(bottom = 8.dp))
+        }
+        Gap(Space.m)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(glasses) { i ->
+                Box(
+                    Modifier.weight(1f).height(28.dp).clip(Corners.control)
+                        .background(if (i < filled) c.olive else c.sand)
+                        .clickable { onAdd(((i + 1) - filled) * 250) }
+                        .semantics { contentDescription = "Стакан ${i + 1}" },
+                )
+            }
+        }
+        if (filled > glasses) Text("+${filled - glasses} ${Fmt.plural(filled - glasses, "стакан", "стакана", "стаканов")} сверх нормы", style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 4.dp))
+        Gap(Space.m)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Tag("+ стакан 250 мл", onClick = { onAdd(250) })
+            Tag("+ 500 мл", onClick = { onAdd(500) })
+            if (ml > 0) Tag("− 250 мл", onClick = { onAdd(-250) })
+        }
     }
 }

@@ -306,3 +306,18 @@ interface RecipeDao {
     @Query("UPDATE recipes SET dirty = 0 WHERE userId = :userId AND updatedAt <= :upTo")
     suspend fun markClean(userId: String, upTo: Long)
 }
+
+@Dao
+interface MealSetDao {
+    @Query("SELECT * FROM meal_sets WHERE userId = :userId ORDER BY usedAt DESC, createdAt DESC")
+    fun observe(userId: String): Flow<List<MealSetEntity>>
+
+    @Query("SELECT * FROM meal_sets WHERE id = :id")
+    suspend fun byId(id: String): MealSetEntity?
+
+    @Upsert
+    suspend fun upsert(s: MealSetEntity)
+
+    @Query("DELETE FROM meal_sets WHERE id = :id")
+    suspend fun delete(id: String)
+}
