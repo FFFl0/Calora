@@ -90,7 +90,7 @@ fun ScanReviewScreen(nav: NavHostController, uri: String, date: LocalDate, meal:
     ) {
         // Photo plate with engine stamp
         Box {
-            AsyncImage(uri, "Фото блюда", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(Corners.plate).background(c.sand))
+            com.calora.app.ui.components.WholePhoto(uri, "Фото блюда", Modifier.fillMaxWidth())
             Box(Modifier.padding(10.dp).background(c.ink, Corners.control).padding(horizontal = 8.dp, vertical = 5.dp)) {
                 Text("АНАЛИЗ ПО ФОТО", style = Calora.type.label, color = c.paper)
             }

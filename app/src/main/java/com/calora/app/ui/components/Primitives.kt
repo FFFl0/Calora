@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -321,4 +322,27 @@ fun Modifier.dashedBottom(color: Color): Modifier = this.drawBehind {
         drawLine(color, Offset(x, y), Offset((x + 4f).coerceAtMost(size.width), y), 1.dp.toPx())
         x += 8f
     }
+}
+
+/**
+ * A photo shown whole, never cropped: the frame takes the image's own proportions
+ * (clamped between 3:4 portrait and 2:1 landscape), decoded at full resolution.
+ */
+@androidx.compose.runtime.Composable
+fun WholePhoto(model: Any?, description: String?, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val painter = coil.compose.rememberAsyncImagePainter(
+        coil.request.ImageRequest.Builder(ctx).data(model).crossfade(true).size(coil.size.Size.ORIGINAL).build(),
+        filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+    )
+    val size = painter.intrinsicSize
+    val ratio = if (size != androidx.compose.ui.geometry.Size.Unspecified && size.width > 0 && size.height > 0) (size.width / size.height).coerceIn(0.75f, 2f) else 1f
+    androidx.compose.foundation.Image(
+        painter, description,
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        modifier = modifier
+            .then(androidx.compose.ui.Modifier.aspectRatio(ratio))
+            .clip(com.calora.app.ui.theme.Corners.plate)
+            .background(com.calora.app.ui.theme.Calora.colors.sand),
+    )
 }

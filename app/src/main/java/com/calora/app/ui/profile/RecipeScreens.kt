@@ -336,9 +336,7 @@ private fun RecipePhoto(uri: String?, onChange: (String?) -> Unit) {
     val pick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     if (uri != null) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(Corners.plate).background(c.sand)) {
-            AsyncImage(uri, "Фото рецепта", contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-        }
+        com.calora.app.ui.components.WholePhoto(uri, "Фото рецепта", Modifier.fillMaxWidth())
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             TextAction("Переснять", onClick = takePhoto)
             TextAction("Из галереи", onClick = pick)

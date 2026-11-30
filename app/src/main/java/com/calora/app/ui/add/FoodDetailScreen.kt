@@ -205,16 +205,9 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         if (vm.loading) { LoadingBlock("Загружаем продукт"); return@Page }
         val f = vm.food
         if (f?.imageUrl != null) {
-            // Bundled photos are square: show them whole. Store photos (Open Food Facts) vary, so fit them in a 4:3 frame.
-            val bundled = vm.recipe != null || f.source == FoodSource.SEED
+            // Shown whole in the image's own proportions, never cropped.
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                AsyncImage(
-                    model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
-                        .data(f.imageUrl).crossfade(true).size(coil.size.Size.ORIGINAL).build(),
-                    contentDescription = vm.name, contentScale = ContentScale.Fit,
-                    filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
-                    modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().aspectRatio(if (bundled) 1f else 4f / 3f).clip(Corners.plate).background(c.sand),
-                )
+                com.calora.app.ui.components.WholePhoto(f.imageUrl, vm.name, Modifier.widthIn(max = 520.dp).fillMaxWidth())
             }
             vm.recipe?.credit?.let { cr ->
                 Text("ФОТО: ${cr.author.uppercase()} · ${cr.license} · WIKIMEDIA COMMONS", style = Calora.type.label, color = c.inkMute, modifier = Modifier.padding(top = 6.dp))
@@ -222,7 +215,7 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
             Spacer(Modifier.height(Space.l))
         }
         vm.entry?.photoUri?.let {
-            AsyncImage(it, "Фото блюда", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(1.8f).clip(Corners.plate).background(c.sand))
+            com.calora.app.ui.components.WholePhoto(it, "Фото блюда", Modifier.fillMaxWidth())
             Spacer(Modifier.height(Space.l))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
