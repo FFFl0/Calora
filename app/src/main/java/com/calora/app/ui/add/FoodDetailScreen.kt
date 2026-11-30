@@ -89,6 +89,11 @@ class FoodDetailViewModel(
     var composition by mutableStateOf<List<ResolvedIngredient>>(emptyList()); private set
     var copying by mutableStateOf(false); private set
     var units by mutableStateOf<List<com.calora.app.data.repo.FoodRepository.HouseUnit>>(emptyList()); private set
+    /** Daily targets, for "share of the day" hints. */
+    var targets by mutableStateOf<com.calora.app.data.db.ProfileEntity?>(null); private set
+    /** Catalogue categories that are dishes rather than ingredients. */
+    val isDish: Boolean get() = recipe != null || food?.source == FoodSource.RECIPE || food?.source == FoodSource.COMMUNITY ||
+        food?.category in setOf("Блюда", "Супы", "Салаты", "Фастфуд")
 
     init {
         viewModelScope.launch {
@@ -110,6 +115,7 @@ class FoodDetailViewModel(
                     recipe = r; composition = c.catalog.resolve(r) { seed[it] }
                 }
             }
+            targets = c.profiles.get(userId)
             loading = false
             val fid = entry?.foodId ?: food?.id
             if (fid != null) c.foods.observeIsFavorite(userId, fid).collect { favorite.value = it }
@@ -182,7 +188,7 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
     LaunchedEffect(vm.notFound) { if (vm.notFound) { snackbar.showSnackbar("Запись не найдена"); nav.popBackStack() } }
 
     Page(
-        kicker = if (isEntry) "Запись · ${vm.meal.title}" else "Продукт",
+        kicker = if (isEntry) "Запись · ${vm.meal.title}" else if (vm.isDish) "Блюдо" else "Продукт",
         title = null, onBack = { nav.popBackStack() },
         trailing = {
             if (vm.food != null || vm.entry?.foodId != null)
@@ -226,7 +232,7 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val src = when (f?.source) {
-                FoodSource.SEED -> "Справочник Calora"; FoodSource.OFF -> "Open Food Facts"
+                FoodSource.SEED -> if (vm.recipe != null) "Рецепт Calora" else "Справочник Calora"; FoodSource.OFF -> "Open Food Facts"
                 FoodSource.CUSTOM -> "Мой продукт"; FoodSource.RECIPE -> "Мой рецепт"; FoodSource.COMMUNITY -> "Рецепт сообщества"; null -> if (vm.entry?.estimated == true) "Оценка по фото" else "Запись"
             }
             Tag(src)
@@ -244,6 +250,17 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
             Text(Fmt.kcal(t.kcal), style = Calora.type.hero.copy(fontSize = Calora.type.hero.fontSize * 0.8f), color = c.ink)
             Spacer(Modifier.width(8.dp))
             Text("ККАЛ", style = Calora.type.labelStrong, color = c.inkMute, modifier = Modifier.padding(bottom = 12.dp))
+        }
+        vm.targets?.takeIf { it.kcalTarget > 0 }?.let { p ->
+            val share = t.kcal / p.kcalTarget
+            Text(
+                "≈ ${Fmt.percent(share)} дневной нормы · белок ${Fmt.percent(if (p.proteinG > 0) t.protein / p.proteinG else 0.0)} нормы",
+                style = Calora.type.small, color = if (share > 0.5) c.tomato else c.inkSoft, modifier = Modifier.padding(bottom = 6.dp),
+            )
+            Box(Modifier.fillMaxWidth().height(4.dp).background(c.sand)) {
+                Box(Modifier.fillMaxWidth(share.coerceIn(0.0, 1.0).toFloat()).height(4.dp).background(if (share > 0.5) c.tomato else c.olive))
+            }
+            Spacer(Modifier.height(8.dp))
         }
         InkRule()
         MacroTriplet(t)

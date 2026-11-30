@@ -160,7 +160,7 @@ fun ScanScreen(nav: NavHostController, date: LocalDate, meal: Meal?, initialMode
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 CaloraIconButton(CaloraIcons.Close, "Закрыть", { nav.popBackStack() }, tint = PaperOnNight)
                 Spacer(Modifier.weight(1f))
-                Kicker(if (barcodeMode) "Штрихкод" else "Food scanner", color = PaperOnNight)
+                Kicker(if (barcodeMode) "Штрихкод" else "Фото блюда", color = PaperOnNight)
                 Spacer(Modifier.weight(1f))
                 CaloraIconButton(CaloraIcons.Flash, if (torch) "Выключить фонарик" else "Включить фонарик", {
                     torch = !torch; controller.setTorch(torch)

@@ -79,7 +79,7 @@ fun ScanReviewScreen(nav: NavHostController, uri: String, date: LocalDate, meal:
     var picker by remember { mutableStateOf<String?>(null) } // item key, or "" for a new item
 
     Page(
-        kicker = "Food scanner · проверка", title = null, onBack = { nav.popBackStack() },
+        kicker = "Анализ фото · проверка", title = null, onBack = { nav.popBackStack() },
         bottom = if (!vm.analyzed && vm.items.isEmpty()) null else ({
             CaloraButton(
                 "Записать в «${vm.meal.title}» · ≈${Fmt.kcal(vm.total.kcal)} ккал",

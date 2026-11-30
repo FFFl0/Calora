@@ -32,11 +32,11 @@ import com.calora.app.ui.theme.Calora
 import com.calora.app.ui.theme.Corners
 
 enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    TODAY(Routes.TODAY, "Today", CaloraIcons.Today),
-    DIARY(Routes.DIARY, "Diary", CaloraIcons.Diary),
-    SCAN(Routes.SCAN, "Scan", CaloraIcons.Scan),
-    INSIGHTS(Routes.INSIGHTS, "Insights", CaloraIcons.Insights),
-    PROFILE(Routes.PROFILE, "Profile", CaloraIcons.Profile),
+    TODAY(Routes.TODAY, "Сегодня", CaloraIcons.Today),
+    DIARY(Routes.DIARY, "Дневник", CaloraIcons.Diary),
+    SCAN(Routes.SCAN, "Камера", CaloraIcons.Scan),
+    INSIGHTS(Routes.INSIGHTS, "Анализ", CaloraIcons.Insights),
+    PROFILE(Routes.PROFILE, "Профиль", CaloraIcons.Profile),
 }
 
 /**
@@ -75,7 +75,7 @@ fun CaloraBottomBar(current: Tab?, onSelect: (Tab) -> Unit) {
                         Icon(tab.icon, null, tint = color, modifier = Modifier.size(24.dp))
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(tab.label.uppercase(), style = Calora.type.label, color = color)
+                    Text(tab.label.uppercase(), style = Calora.type.label, color = color, maxLines = 1, softWrap = false)
                 }
             }
         }

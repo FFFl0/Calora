@@ -114,7 +114,7 @@ fun ProfileScreen(nav: NavHostController) {
     Measure {
         Column(Modifier.fillMaxSize().background(c.paper).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = Space.gutter)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Kicker("Profile · профиль", color = c.ink)
+                Kicker("Профиль", color = c.ink)
                 Spacer(Modifier.weight(1f))
                 if (s.settings.premium) Kicker("Premium", color = c.tomato)
             }

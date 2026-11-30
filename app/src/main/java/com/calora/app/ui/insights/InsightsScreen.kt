@@ -86,7 +86,7 @@ fun InsightsScreen(nav: NavHostController) {
     Measure {
         Column(Modifier.fillMaxSize().background(c.paper).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = Space.gutter)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Kicker("Insights · аналитика", color = c.ink)
+                Kicker("Аналитика", color = c.ink)
                 Spacer(Modifier.weight(1f))
                 Text("${Fmt.dayMonthShort(s.from)} — ${Fmt.dayMonthShort(s.to)}".uppercase(), style = Calora.type.label, color = c.inkMute)
             }
@@ -113,7 +113,7 @@ fun InsightsScreen(nav: NavHostController) {
                 Text(Fmt.kcal(s.avgKcal), style = Calora.type.hero, color = c.ink)
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.padding(bottom = 12.dp)) {
-                    Text("KCAL / ДЕНЬ", style = Calora.type.labelStrong, color = c.inkMute)
+                    Text("ККАЛ / ДЕНЬ", style = Calora.type.labelStrong, color = c.inkMute)
                     val d = s.avgKcal - s.goal
                     Text("${Fmt.signed(d, 0)} К ЦЕЛИ", style = Calora.type.label, color = if (d > s.goal * 0.1) c.tomato else c.olive)
                 }

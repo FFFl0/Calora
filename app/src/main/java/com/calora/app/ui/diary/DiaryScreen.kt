@@ -81,7 +81,7 @@ fun DiaryScreen(nav: NavHostController) {
             item {
                 Column(Modifier.padding(horizontal = Space.gutter)) {
                     Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Kicker("Diary · дневник", color = c.ink)
+                        Kicker("Дневник", color = c.ink)
                         Spacer(Modifier.weight(1f))
                         Text("${s.date.year}", style = Calora.type.labelStrong, color = c.inkMute)
                     }
