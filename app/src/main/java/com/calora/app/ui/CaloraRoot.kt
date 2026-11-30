@@ -180,6 +180,7 @@ private fun MainGraph() {
                 }
                 composable(Routes.MY_FOODS) { MyFoodsScreen(nav) }
                 composable(Routes.AI_KEY) { AiKeyScreen(nav) }
+                composable(Routes.HEALTH) { com.calora.app.ui.profile.HealthScreen(nav) }
             }
         }
         if (showBar) CaloraBottomBar(tab) { nav.switchTab(it) }

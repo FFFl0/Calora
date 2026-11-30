@@ -102,6 +102,12 @@ fun TodayScreen(nav: NavHostController) {
                 item { Masthead(s, onAvatar = { nav.switchTab(Tab.PROFILE) }) }
                 item { DaySwitcher(s.date, onShift = vm::shift, onToday = { vm.goTo(LocalDate.now()) }) }
                 item { Hero(s, onActivity = { activitySheet = true }) }
+                if (s.steps > 0) item {
+                    Text(
+                        "${Fmt.grams(s.steps.toDouble())} ${Fmt.plural(s.steps, "шаг", "шага", "шагов")} · Health Connect",
+                        style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(horizontal = Space.gutter).padding(top = 6.dp),
+                    )
+                }
                 item {
                     Column(Modifier.padding(horizontal = Space.gutter)) {
                         Gap(Space.section)

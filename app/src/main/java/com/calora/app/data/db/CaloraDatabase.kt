@@ -55,10 +55,11 @@ abstract class CaloraDatabase : RoomDatabase() {
             }
         }
 
-        /** v3: water per day, saved meal sets. */
+        /** v3: water and steps per day, saved meal sets. */
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE day_logs ADD COLUMN waterMl INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE day_logs ADD COLUMN steps INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `meal_sets` (`id` TEXT NOT NULL, `userId` TEXT NOT NULL, `name` TEXT NOT NULL, `items` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `usedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_meal_sets_userId` ON `meal_sets` (`userId`)")
             }

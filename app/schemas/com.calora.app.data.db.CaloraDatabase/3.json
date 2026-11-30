@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "f2b8c49f0384cc5fc42715ff6898c669",
+    "identityHash": "8d905eadf5d153d5d742ad695bbbb36c",
     "entities": [
       {
         "tableName": "users",
@@ -565,7 +565,7 @@
       },
       {
         "tableName": "day_logs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `date` INTEGER NOT NULL, `activityKcal` INTEGER NOT NULL, `note` TEXT NOT NULL, `waterMl` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `dirty` INTEGER NOT NULL, PRIMARY KEY(`userId`, `date`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `date` INTEGER NOT NULL, `activityKcal` INTEGER NOT NULL, `note` TEXT NOT NULL, `waterMl` INTEGER NOT NULL, `steps` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `dirty` INTEGER NOT NULL, PRIMARY KEY(`userId`, `date`))",
         "fields": [
           {
             "fieldPath": "userId",
@@ -594,6 +594,12 @@
           {
             "fieldPath": "waterMl",
             "columnName": "waterMl",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "steps",
+            "columnName": "steps",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -852,7 +858,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f2b8c49f0384cc5fc42715ff6898c669')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8d905eadf5d153d5d742ad695bbbb36c')"
     ]
   }
 }

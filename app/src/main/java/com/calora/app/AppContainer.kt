@@ -37,6 +37,7 @@ class AppContainer(context: Context) {
     val premium = PremiumRepository(context, settings, appScope)
     val analyzer = MealAnalyzer(context)
     val export = ExportRepository(context, db)
+    val health = com.calora.app.data.health.HealthConnectRepository(context, diary, weights, profiles)
 
     init {
         // Approved community recipes: cached copy first, then a refresh when online.

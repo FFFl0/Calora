@@ -136,6 +136,8 @@ data class DayLogEntity(
     @SerialName("activity_kcal") val activityKcal: Int = 0,
     val note: String = "",
     @SerialName("water_ml") val waterMl: Int = 0,
+    /** From Health Connect when connected. */
+    val steps: Int = 0,
     @SerialName("updated_at") val updatedAt: Long,
     @Transient val dirty: Boolean = true,
 )

@@ -146,6 +146,7 @@ fun ProfileScreen(nav: NavHostController) {
             NavRow(CaloraIcons.Profile, "Данные и цель", p?.let { "${it.goal.title} · ${it.activity.title.lowercase()} активность" }) { nav.navigate(Routes.BODY) }
             NavRow(CaloraIcons.Flame, "Дневная норма", p?.let { "${Fmt.kcal(it.kcalTarget)} ккал · Б ${it.proteinG} / Ж ${it.fatG} / У ${it.carbsG} г" + if (!it.autoTargets) " · вручную" else "" }) { nav.navigate(Routes.TARGETS) }
             NavRow(CaloraIcons.Weight, "Вес и прогресс", "История, график, достижения") { nav.navigate(Routes.WEIGHT) }
+            NavRow(CaloraIcons.Flame, "Health Connect", "Шаги, активные калории и вес из Google Fit, Samsung Health, часов") { nav.navigate(Routes.HEALTH) }
 
             Spacer(Modifier.height(Space.section))
             SectionHead("Мои блюда", index = "02")

@@ -24,6 +24,8 @@ class WeightRepository(private val db: CaloraDatabase) {
         return w
     }
 
+    suspend fun hasOnDate(userId: String, date: LocalDate) = dao.onDate(userId, date.toEpochDay()) != null
+
     suspend fun delete(w: WeightEntity) = dao.upsert(w.copy(deleted = true, dirty = true, updatedAt = System.currentTimeMillis()))
     suspend fun restore(w: WeightEntity) = dao.upsert(w.copy(deleted = false, dirty = true, updatedAt = System.currentTimeMillis()))
 }

@@ -93,6 +93,14 @@ class DiaryRepository(private val db: CaloraDatabase) {
         logs.upsert((cur ?: DayLogEntity(userId, date.toEpochDay(), updatedAt = 0)).copy(activityKcal = kcal, updatedAt = System.currentTimeMillis(), dirty = true))
     }
 
+    /** Values read from Health Connect; [activeKcal] replaces the day's activity only when known. */
+    suspend fun setHealth(userId: String, date: LocalDate, steps: Int, activeKcal: Int?) {
+        val cur = logs.get(userId, date.toEpochDay())
+        val base = cur ?: DayLogEntity(userId, date.toEpochDay(), updatedAt = 0)
+        val next = base.copy(steps = steps, activityKcal = activeKcal ?: base.activityKcal)
+        if (next != base) logs.upsert(next.copy(updatedAt = System.currentTimeMillis(), dirty = true))
+    }
+
     /** Adds (or with a negative value removes) water, in millilitres, clamped to 0..10 l. */
     suspend fun addWater(userId: String, date: LocalDate, deltaMl: Int) {
         val cur = logs.get(userId, date.toEpochDay())

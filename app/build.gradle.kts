@@ -17,7 +17,7 @@ fun secret(name: String) = (secrets.getProperty(name) ?: System.getenv(name) ?: 
 
 android {
     namespace = "com.calora.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.calora.app"
@@ -131,6 +131,10 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.android.billingclient:billing-ktx:7.1.1")
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    // Health Connect pulls Guava in at runtime, which turns listenablefuture into an empty
+    // stub; CameraX's ProcessCameraProvider needs ListenableFuture at compile time.
+    implementation("com.google.guava:guava:31.1-android")
     implementation(platform("ru.rustore.sdk:bom:2026.10.01"))
     implementation("ru.rustore.sdk:pay")
 

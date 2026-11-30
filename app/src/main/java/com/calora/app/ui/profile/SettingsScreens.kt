@@ -373,3 +373,73 @@ fun AiKeyScreen(nav: NavHostController) {
         )
     }
 }
+
+// ── Health Connect ────────────────────────────────────────────────
+
+@Composable
+fun HealthScreen(nav: NavHostController) {
+    val uid = LocalUserId.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val health = (context.applicationContext as com.calora.app.CaloraApp).container.health
+    val col = Calora.colors
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var status by remember { mutableStateOf(health.status()) }
+    var granted by remember { mutableStateOf(false) }
+    var enabled by remember { mutableStateOf(health.isEnabled(uid)) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val lastSync by health.lastSync.collectAsStateWithLifecycle()
+
+    fun runSync() = scope.launch {
+        busy = true
+        message = runCatching { health.sync(uid) }.getOrElse { "Не удалось прочитать данные: ${it.message ?: "ошибка"}" }
+        busy = false
+    }
+    val request = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.health.connect.client.PermissionController.createRequestPermissionResultContract()
+    ) { got ->
+        granted = got.containsAll(health.permissions)
+        if (granted) { health.setEnabled(uid, true); enabled = true; runSync() }
+        else message = "Без разрешений Calora не сможет читать шаги, активность и вес"
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { status = health.status(); granted = health.hasPermissions() }
+
+    Page("Health Connect", "Шаги, активность и вес", onBack = { nav.popBackStack() },
+        lede = "Подключите Health Connect, и Calora будет сама брать шаги и активные калории из Google Fit, Samsung Health или часов, а вес — с умных весов.") {
+        when (status) {
+            com.calora.app.data.health.HealthStatus.UNSUPPORTED -> NoteBlock("Health Connect работает на Android 9 и новее.")
+            com.calora.app.data.health.HealthStatus.NOT_INSTALLED, com.calora.app.data.health.HealthStatus.UPDATE_REQUIRED -> {
+                NoteBlock(if (status == com.calora.app.data.health.HealthStatus.NOT_INSTALLED) "Установите приложение Health Connect из Google Play." else "Обновите Health Connect в Google Play.")
+                Spacer(Modifier.height(Space.l))
+                CaloraButton("Открыть Google Play", {
+                    val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.apps.healthdata&url=healthconnect%3A%2F%2Fonboarding"))
+                    runCatching { context.startActivity(i) }
+                }, Modifier.fillMaxWidth())
+            }
+            com.calora.app.data.health.HealthStatus.AVAILABLE -> {
+                Text(
+                    if (granted && enabled) "ПОДКЛЮЧЕНО" else "НЕ ПОДКЛЮЧЕНО",
+                    style = Calora.type.labelStrong, color = if (granted && enabled) col.olive else col.inkMute,
+                )
+                if (lastSync > 0) Text("Последнее обновление: ${java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale("ru")).format(java.util.Date(lastSync))}", style = Calora.type.small, color = col.inkMute)
+                Spacer(Modifier.height(Space.l))
+                listOf(
+                    "Шаги за день — на экране «Сегодня».",
+                    "Активные калории заменяют ручной ввод активности и прибавляются к норме.",
+                    "Вес с весов добавляется в историю, если за этот день в Calora ещё нет измерения.",
+                    "Calora только читает данные и ничего не записывает.",
+                ).forEach { Text("— $it", style = Calora.type.body, color = col.ink, modifier = Modifier.padding(vertical = 4.dp)) }
+                Spacer(Modifier.height(Space.l))
+                message?.let { NoteBlock(it); Spacer(Modifier.height(Space.m)) }
+                if (!granted || !enabled) CaloraButton("Подключить", {
+                    if (granted) { health.setEnabled(uid, true); enabled = true; runSync() } else request.launch(health.permissions)
+                }, Modifier.fillMaxWidth(), tone = ButtonTone.Tomato, loading = busy)
+                else {
+                    CaloraButton("Обновить сейчас", { runSync() }, Modifier.fillMaxWidth(), loading = busy)
+                    Spacer(Modifier.height(8.dp))
+                    TextAction("Отключить", onClick = { health.setEnabled(uid, false); enabled = false; message = "Отключено. Разрешения можно отозвать в настройках Health Connect." })
+                }
+            }
+        }
+    }
+}

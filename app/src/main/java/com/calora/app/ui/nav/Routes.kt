@@ -31,6 +31,7 @@ object Routes {
     const val RECIPE = "recipe/{id}"
     const val MY_FOODS = "myfoods"
     const val AI_KEY = "profile/ai"
+    const val HEALTH = "profile/health"
 
     fun scan(date: LocalDate = LocalDate.now(), meal: Meal? = null, mode: String = "photo") = "scan?date=${date.toEpochDay()}&meal=${meal?.name ?: ""}&mode=$mode"
     fun add(date: LocalDate, meal: Meal?) = "add?date=${date.toEpochDay()}&meal=${meal?.name ?: ""}"

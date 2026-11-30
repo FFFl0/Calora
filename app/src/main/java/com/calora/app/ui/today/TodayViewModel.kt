@@ -36,6 +36,7 @@ data class DayState(
     val activityKcal: Int = 0,
     val note: String = "",
     val waterMl: Int = 0,
+    val steps: Int = 0,
     val weights: List<WeightEntity> = emptyList(),
     val units: com.calora.app.data.db.UnitSystem = com.calora.app.data.db.UnitSystem.METRIC,
 ) {
@@ -101,7 +102,7 @@ class DayViewModel(private val c: AppContainer, private val userId: String) : Vi
             DayState(
                 loading = false, date = d, user = user, profile = profile,
                 meals = Meal.entries.map { m -> MealGroup(m, entries.filter { it.meal == m }) },
-                activityKcal = log?.activityKcal ?: 0, note = log?.note.orEmpty(), waterMl = log?.waterMl ?: 0, weights = weights, units = units,
+                activityKcal = log?.activityKcal ?: 0, note = log?.note.orEmpty(), waterMl = log?.waterMl ?: 0, steps = log?.steps ?: 0, weights = weights, units = units,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DayState())
@@ -116,7 +117,10 @@ class DayViewModel(private val c: AppContainer, private val userId: String) : Vi
     val tips: StateFlow<List<FoodTip>> = combine(state, seed) { st, sd -> if (st.loading) emptyList() else proteinTips(st, sd) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    init { viewModelScope.launch { c.foods.ensureSeeded(); seed.value = c.foods.seedByName() } }
+    init {
+        viewModelScope.launch { c.foods.ensureSeeded(); seed.value = c.foods.seedByName() }
+        viewModelScope.launch { c.health.syncIfEnabled(userId) }
+    }
 
     fun shift(days: Long) { date.value = date.value.plusDays(days).coerceAtMost(LocalDate.now().plusDays(1)) }
     fun goTo(d: LocalDate) { date.value = d }
