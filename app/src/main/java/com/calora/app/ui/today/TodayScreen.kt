@@ -91,6 +91,7 @@ fun TodayScreen(nav: NavHostController) {
     val s by vm.state.collectAsStateWithLifecycle()
     val c = Calora.colors
     var activitySheet by remember { mutableStateOf(false) }
+    var setSheet by remember { mutableStateOf<MealGroup?>(null) }
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
 
@@ -129,6 +130,7 @@ fun TodayScreen(nav: NavHostController) {
                         g,
                         onAdd = { nav.navigate(Routes.add(s.date, g.meal)) },
                         onEntry = { nav.navigate(Routes.entry(it.id)) },
+                        onSaveSet = { setSheet = g },
                     )
                 }
                 item { WaterBlock(s.waterMl, s.waterGoalMl, onAdd = vm::addWater) }
@@ -144,6 +146,21 @@ fun TodayScreen(nav: NavHostController) {
         )
     }
 
+    setSheet?.let { g ->
+        var name by remember(g.meal) { mutableStateOf("Мой ${g.meal.title.lowercase()}") }
+        com.calora.app.ui.components.CaloraSheet(onDismiss = { setSheet = null }) {
+            Kicker("Новый набор")
+            Spacer(Modifier.height(Space.m))
+            Text("${g.entries.size} ${Fmt.plural(g.entries.size, "позиция", "позиции", "позиций")} · ${Fmt.kcal(g.total.kcal)} ккал. Потом его можно добавить в любой приём пищи одним нажатием на экране «Добавить» → «Наборы».", style = Calora.type.small, color = c.inkSoft)
+            Spacer(Modifier.height(Space.l))
+            LineField(name, { name = it.take(60) }, "Название", placeholder = "Мой обычный завтрак")
+            Spacer(Modifier.height(Space.l))
+            CaloraButton("Сохранить набор", {
+                vm.saveSet(name, g.entries) { err -> scope.launch { snackbar.showSnackbar(err ?: "Набор «$name» сохранён") } }
+                setSheet = null
+            }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
+        }
+    }
     if (activitySheet) ActivitySheet(s.activityKcal, onDismiss = { activitySheet = false }) { v ->
         vm.setActivity(v) { msg -> scope.launch { snackbar.showSnackbar(msg) } }
         activitySheet = false
@@ -225,7 +242,7 @@ private fun FormulaCell(label: String, value: String, modifier: Modifier = Modif
 }
 
 @Composable
-fun MealBlock(g: MealGroup, onAdd: () -> Unit, onEntry: (DiaryEntryEntity) -> Unit) {
+fun MealBlock(g: MealGroup, onAdd: () -> Unit, onEntry: (DiaryEntryEntity) -> Unit, onSaveSet: (() -> Unit)? = null) {
     val c = Calora.colors
     Column(Modifier.padding(horizontal = Space.gutter)) {
         Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -270,6 +287,9 @@ fun MealBlock(g: MealGroup, onAdd: () -> Unit, onEntry: (DiaryEntryEntity) -> Un
                 }
                 Text(Fmt.kcal(e.kcal), style = Calora.type.bodyStrong, color = c.ink)
             }
+        }
+        if (onSaveSet != null && g.entries.size >= 2) {
+            com.calora.app.ui.components.TextAction("Сохранить как набор", onClick = onSaveSet, modifier = Modifier.padding(start = 30.dp))
         }
         Spacer(Modifier.height(10.dp))
         Hairline()

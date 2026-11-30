@@ -93,6 +93,10 @@ class DayViewModel(private val c: AppContainer, private val userId: String) : Vi
 
     fun setNote(note: String) = viewModelScope.launch { c.diary.setNote(userId, date.value, note) }
 
+    fun saveSet(name: String, entries: List<DiaryEntryEntity>, onDone: (String?) -> Unit) = viewModelScope.launch {
+        onDone(runCatching { c.mealSets.saveFrom(userId, name, entries) }.exceptionOrNull()?.message)
+    }
+
     fun addWater(ml: Int) = viewModelScope.launch { c.diary.addWater(userId, date.value, ml) }
 
     fun delete(e: DiaryEntryEntity) = viewModelScope.launch { c.diary.delete(e) }

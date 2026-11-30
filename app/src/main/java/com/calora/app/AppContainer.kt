@@ -28,6 +28,7 @@ class AppContainer(context: Context) {
     val catalog = RecipeCatalog(context)
     val foods = FoodRepository(context, db, catalog)
     val diary = DiaryRepository(db)
+    val mealSets = com.calora.app.data.repo.MealSetRepository(db, diary)
     val weights = WeightRepository(db)
     val profiles = ProfileRepository(db)
     val recipes = RecipeRepository(db)

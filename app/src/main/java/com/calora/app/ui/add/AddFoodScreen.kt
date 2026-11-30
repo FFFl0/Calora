@@ -68,7 +68,7 @@ import com.calora.app.ui.theme.Space
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private enum class Shelf(val label: String) { RECENT("Недавние"), FAVORITES("Избранное"), MINE("Мои") }
+private enum class Shelf(val label: String) { RECENT("Недавние"), FAVORITES("Избранное"), SETS("Наборы"), MINE("Мои") }
 
 @Composable
 fun AddFoodScreen(nav: NavHostController, date: LocalDate, initialMeal: Meal?) {
@@ -79,6 +79,7 @@ fun AddFoodScreen(nav: NavHostController, date: LocalDate, initialMeal: Meal?) {
     val recent by vm.recent.collectAsStateWithLifecycle()
     val favorites by vm.favorites.collectAsStateWithLifecycle()
     val mine by vm.mine.collectAsStateWithLifecycle()
+    val sets by vm.sets.collectAsStateWithLifecycle()
     var shelf by rememberSaveable { mutableStateOf(Shelf.RECENT) }
     val c = Calora.colors
     val snackbar = LocalSnackbar.current
@@ -134,6 +135,32 @@ fun AddFoodScreen(nav: NavHostController, date: LocalDate, initialMeal: Meal?) {
                                 EmptyState("Нет избранного", "Отмечайте звездой продукты и блюда, которые едите постоянно.", icon = CaloraIcons.Star)
                             }
                         } else items(favorites, key = { "f-" + it.id }) { f -> FoodEntityRow(f, nav, date, meal) { vm.quickAdd(f) { added(it) } } }
+                        Shelf.SETS -> if (sets.isEmpty()) item {
+                            Box(Modifier.padding(horizontal = Space.gutter)) {
+                                EmptyState("Наборов пока нет", "Запишите привычный завтрак как обычно, а потом на экране «Сегодня» нажмите «Сохранить как набор» под этим приёмом пищи.", icon = CaloraIcons.Recipe)
+                            }
+                        } else items(sets, key = { "s-" + it.entity.id }) { set ->
+                            val t = set.total
+                            Column(Modifier.padding(horizontal = Space.gutter)) {
+                                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(set.entity.name, style = Calora.type.bodyStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(set.items.joinToString(", ") { it.name }, style = Calora.type.small, color = c.inkMute, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(Fmt.kcal(t.kcal), style = Calora.type.figureSmall, color = c.ink)
+                                        Text("ККАЛ", style = Calora.type.label, color = c.inkMute)
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    CaloraIconButton(CaloraIcons.Plus, "Добавить набор ${set.entity.name}", {
+                                        vm.applySet(set) { n -> scope.launch { snackbar.showSnackbar("«${set.entity.name}»: добавлено $n ${Fmt.plural(n, "позиция", "позиции", "позиций")} в «${meal.title}»") } }
+                                    }, background = c.sand, size = 36.dp, iconSize = 18.dp)
+                                    CaloraIconButton(CaloraIcons.Trash, "Удалить набор ${set.entity.name}", { vm.deleteSet(set) }, size = 36.dp, iconSize = 16.dp, tint = c.inkMute)
+                                }
+                                Hairline()
+                            }
+                        }
                         Shelf.MINE -> {
                             item {
                                 Row(Modifier.padding(horizontal = Space.gutter).padding(top = 8.dp)) {

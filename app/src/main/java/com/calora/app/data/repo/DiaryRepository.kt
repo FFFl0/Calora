@@ -54,12 +54,13 @@ class DiaryRepository(private val db: CaloraDatabase) {
     suspend fun addRaw(
         userId: String, date: LocalDate, meal: Meal, name: String, grams: Double,
         kcal100: Double, p100: Double, f100: Double, c100: Double, foodId: String?, photoUri: String?, estimated: Boolean,
+        brand: String = "",
     ) {
         val now = System.currentTimeMillis()
         diary.upsert(
             DiaryEntryEntity(
                 id = UUID.randomUUID().toString(), userId = userId, date = date.toEpochDay(), meal = meal,
-                foodId = foodId, name = name, grams = grams, kcal100 = kcal100, protein100 = p100, fat100 = f100,
+                foodId = foodId, name = name, brand = brand, grams = grams, kcal100 = kcal100, protein100 = p100, fat100 = f100,
                 carbs100 = c100, photoUri = photoUri, estimated = estimated, eatenAt = eatenAt(date, meal), updatedAt = now,
             )
         )

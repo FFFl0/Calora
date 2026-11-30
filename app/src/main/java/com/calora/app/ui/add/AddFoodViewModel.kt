@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -69,6 +70,15 @@ class AddFoodViewModel(private val c: AppContainer, private val userId: String, 
     fun quickAdd(food: FoodEntity, grams: Double = food.servingG, onDone: (DiaryEntryEntity) -> Unit) = viewModelScope.launch {
         onDone(c.diary.add(userId, date, meal.value, food, grams))
     }
+
+    val sets = c.mealSets.observe(userId).map { l -> l.map(c.mealSets::decode) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun applySet(set: com.calora.app.data.repo.MealSet, onDone: (Int) -> Unit) = viewModelScope.launch {
+        onDone(c.mealSets.apply(userId, set, date, meal.value))
+    }
+
+    fun deleteSet(set: com.calora.app.data.repo.MealSet) = viewModelScope.launch { c.mealSets.delete(set.entity.id) }
 
     fun quickAddRecent(r: RecentFood, onDone: (DiaryEntryEntity) -> Unit) = viewModelScope.launch {
         val f = c.foods.byId(r.foodId) ?: FoodEntity(
