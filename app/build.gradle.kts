@@ -36,8 +36,23 @@ android {
         resValue("string", "rustore_pay_scheme", "calorapay")
     }
 
+    // Release signing: keystore path and passwords come from secrets.properties
+    // (RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD).
+    signingConfigs {
+        create("release") {
+            val store = secret("RELEASE_STORE_FILE")
+            if (store.isNotBlank()) {
+                storeFile = rootProject.file(store)
+                storePassword = secret("RELEASE_STORE_PASSWORD")
+                keyAlias = secret("RELEASE_KEY_ALIAS")
+                keyPassword = secret("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (secret("RELEASE_STORE_FILE").isNotBlank()) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

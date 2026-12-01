@@ -10,3 +10,5 @@ captures/
 *.keystore
 secrets.properties
 *.apk
+*.jks
+keystore.txt
