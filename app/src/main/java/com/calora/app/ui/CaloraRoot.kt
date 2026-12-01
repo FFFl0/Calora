@@ -18,6 +18,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,10 +78,12 @@ fun CaloraRoot(state: SessionState) {
             when (state) {
                 SessionState.Loading -> Box(Modifier.fillMaxSize()) // covered by the system splash screen
                 SessionState.SignedOut -> AuthGraph()
-                is SessionState.NeedsProfile -> CompositionLocalProvider(LocalUserId provides state.userId) { OnboardingScreen() }
+                is SessionState.NeedsProfile -> CompositionLocalProvider(LocalUserId provides state.userId) { ConsentGate(state.userId) { OnboardingScreen() } }
                 is SessionState.Ready -> CompositionLocalProvider(LocalUserId provides state.userId) {
-                    SessionEffects(state.userId)
-                    MainGraph()
+                    ConsentGate(state.userId) {
+                        SessionEffects(state.userId)
+                        MainGraph()
+                    }
                 }
             }
         }
@@ -88,6 +92,21 @@ fun CaloraRoot(state: SessionState) {
 }
 
 private val Int.dp get() = androidx.compose.ui.unit.Dp(this.toFloat())
+
+/**
+ * Accounts created before consent existed (or on another device) confirm it once;
+ * a fresh sign-up already ticked the boxes, so its pending consent is recorded here.
+ */
+@Composable
+private fun ConsentGate(userId: String, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    var ok by remember(userId) {
+        androidx.compose.runtime.mutableStateOf(
+            com.calora.app.ui.components.LegalConsent.consumePending(context, userId) || com.calora.app.ui.components.LegalConsent.accepted(context, userId)
+        )
+    }
+    if (ok) content() else com.calora.app.ui.auth.ConsentScreen(onAccept = { com.calora.app.ui.components.LegalConsent.accept(context, userId); ok = true })
+}
 
 /** Per-session background work: billing state, reminders, sync. */
 @Composable

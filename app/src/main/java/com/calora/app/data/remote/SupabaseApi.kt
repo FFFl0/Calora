@@ -70,6 +70,13 @@ interface SupabaseApi {
         @Path("path", encoded = true) path: String,
     ): JsonObject
 
+    @POST("rest/v1/rpc/{fn}")
+    suspend fun rpc(
+        @Header("Authorization") bearer: String,
+        @Path("fn") fn: String,
+        @Body body: JsonObject,
+    )
+
     /** Anonymous read: no Authorization header, so the anon key applies. */
     @GET("rest/v1/{table}")
     suspend fun selectPublic(

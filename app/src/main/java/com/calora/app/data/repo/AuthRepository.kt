@@ -49,7 +49,7 @@ class AuthRepository(private val db: CaloraDatabase, private val settings: Setti
         val api = Network.supabase
         if (api != null) {
             try {
-                val res = api.signUp(AuthRequest(e, password, mapOf("display_name" to n)))
+                val res = api.signUp(AuthRequest(e, password, mapOf("display_name" to n, "consent_version" to "1", "consent_at" to System.currentTimeMillis().toString())))
                 id = res.user?.id ?: res.id ?: id
                 access = res.accessToken; refresh = res.refreshToken; linked = true
             } catch (ex: HttpException) {
@@ -100,6 +100,30 @@ class AuthRepository(private val db: CaloraDatabase, private val settings: Setti
     }
 
     suspend fun signOut() = settings.setSession(null, null, null)
+
+    /**
+     * Deletes the account everywhere: the cloud user (rows cascade on the server) and
+     * every local row. Throws if the server can't be reached, so nothing is half-deleted
+     * in the cloud while the device forgets the account.
+     */
+    suspend fun deleteAccount(userId: String) {
+        val user = db.users().byId(userId)
+        if (user?.cloudLinked == true) {
+            val api = Network.supabase ?: throw AuthError.Invalid("Сервер недоступен в этой сборке")
+            val token = settings.currentSession().accessToken ?: refreshAccessToken()
+                ?: throw AuthError.Invalid("Войдите заново, чтобы удалить облачный аккаунт")
+            try {
+                try { api.rpc("Bearer $token", "delete_my_account", kotlinx.serialization.json.JsonObject(emptyMap())) }
+                catch (e: HttpException) {
+                    if (e.code() != 401) throw e
+                    api.rpc("Bearer ${refreshAccessToken() ?: throw e}", "delete_my_account", kotlinx.serialization.json.JsonObject(emptyMap()))
+                }
+            } catch (e: IOException) { throw AuthError.Invalid("Нет соединения. Подключитесь к интернету и повторите") }
+            catch (e: HttpException) { throw AuthError.Invalid("Сервер не удалил аккаунт (${e.code()}). Попробуйте позже") }
+        }
+        db.wipe().all(userId)
+        settings.setSession(null, null, null)
+    }
 
     suspend fun rename(id: String, name: String) {
         require(name.isNotBlank())

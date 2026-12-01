@@ -1,5 +1,6 @@
 package com.calora.app.ui.profile
 
+import androidx.compose.foundation.layout.Arrangement
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,6 +80,17 @@ class ProfileViewModel(val c: AppContainer, val userId: String) : ViewModel() {
     fun setTheme(t: ThemeMode) = viewModelScope.launch { c.settings.setTheme(userId, t) }
     fun sync() = viewModelScope.launch { c.sync.sync(userId) }
     fun signOut(ctx: android.content.Context) = viewModelScope.launch { Reminders.cancelAll(ctx); c.auth.signOut() }
+
+    var deleting by mutableStateOf(false); private set
+    fun deleteAccount(ctx: android.content.Context, onError: (String) -> Unit) = viewModelScope.launch {
+        deleting = true
+        try {
+            c.community.deleteMyPhotos(userId)
+            Reminders.cancelAll(ctx)
+            c.auth.deleteAccount(userId)
+        } catch (e: Exception) { onError(e.message ?: "Не удалось удалить аккаунт") }
+        finally { deleting = false }
+    }
     fun setDevPremium(on: Boolean) = viewModelScope.launch { c.premium.setDeveloperAccess(on) }
     suspend fun exportCsv(uri: Uri) = c.export.exportCsv(userId, uri)
 }
@@ -99,6 +111,9 @@ fun ProfileScreen(nav: NavHostController) {
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     var exporting by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var legalDoc by remember { mutableStateOf<com.calora.app.ui.components.LegalDoc?>(null) }
+    legalDoc?.let { d -> com.calora.app.ui.components.LegalSheet(d) { legalDoc = null } }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) scope.launch {
             exporting = true
@@ -181,7 +196,28 @@ fun ProfileScreen(nav: NavHostController) {
             }
 
             Spacer(Modifier.height(Space.section))
+            SectionHead("Документы", index = "06")
+            NavRow(CaloraIcons.Manual, "Политика конфиденциальности", "Какие данные мы храним и зачем") { legalDoc = com.calora.app.ui.components.LegalDoc.PRIVACY }
+            NavRow(CaloraIcons.Manual, "Согласие на обработку данных", "Включая сведения о здоровье") { legalDoc = com.calora.app.ui.components.LegalDoc.CONSENT }
+
+            Spacer(Modifier.height(Space.section))
             CaloraButton("Выйти из аккаунта", { vm.signOut(context) }, Modifier.fillMaxWidth(), tone = ButtonTone.Outline, icon = CaloraIcons.Logout)
+            Spacer(Modifier.height(Space.m))
+            if (!confirmDelete) com.calora.app.ui.components.TextAction("Удалить аккаунт и все данные", color = c.tomato, onClick = { confirmDelete = true })
+            else Column(Modifier.fillMaxWidth().background(c.sand, com.calora.app.ui.theme.Corners.control).padding(14.dp)) {
+                Text("Удалить аккаунт навсегда?", style = Calora.type.bodyStrong, color = c.ink)
+                Text(
+                    "Будут удалены дневник, вес, вода, рецепты, наборы и опубликованные рецепты — на этом телефоне" +
+                        (if (s.cloud) " и на сервере" else "") + ". Восстановить нельзя. Подписку отмените отдельно в Google Play или RuStore.",
+                    style = Calora.type.small, color = c.inkSoft, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CaloraButton("Отмена", { confirmDelete = false }, Modifier.weight(1f), tone = ButtonTone.Outline)
+                    CaloraButton("Удалить", {
+                        vm.deleteAccount(context) { msg -> scope.launch { snackbar.showSnackbar(msg) } }
+                    }, Modifier.weight(1f), tone = ButtonTone.Tomato, loading = vm.deleting)
+                }
+            }
             Spacer(Modifier.height(Space.m))
             Text("Calora ${BuildConfig.VERSION_NAME} · база продуктов: справочник Calora и Open Food Facts (ODbL)", style = Calora.type.small, color = c.inkMute)
             Spacer(Modifier.height(Space.section))

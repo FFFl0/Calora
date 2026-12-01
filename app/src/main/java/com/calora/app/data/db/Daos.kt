@@ -321,3 +321,24 @@ interface MealSetDao {
     @Query("DELETE FROM meal_sets WHERE id = :id")
     suspend fun delete(id: String)
 }
+
+/** Removes everything a user stored on this device (account deletion). */
+@Dao
+interface WipeDao {
+    @Query("DELETE FROM recipe_ingredients WHERE recipeId IN (SELECT id FROM recipes WHERE userId = :userId)") suspend fun ingredients(userId: String)
+    @Query("DELETE FROM recipes WHERE userId = :userId") suspend fun recipes(userId: String)
+    @Query("DELETE FROM diary_entries WHERE userId = :userId") suspend fun diary(userId: String)
+    @Query("DELETE FROM weights WHERE userId = :userId") suspend fun weights(userId: String)
+    @Query("DELETE FROM day_logs WHERE userId = :userId") suspend fun dayLogs(userId: String)
+    @Query("DELETE FROM favorites WHERE userId = :userId") suspend fun favorites(userId: String)
+    @Query("DELETE FROM meal_sets WHERE userId = :userId") suspend fun mealSets(userId: String)
+    @Query("DELETE FROM foods WHERE userId = :userId") suspend fun foods(userId: String)
+    @Query("DELETE FROM profiles WHERE userId = :userId") suspend fun profile(userId: String)
+    @Query("DELETE FROM users WHERE id = :userId") suspend fun user(userId: String)
+
+    @androidx.room.Transaction
+    suspend fun all(userId: String) {
+        ingredients(userId); recipes(userId); diary(userId); weights(userId); dayLogs(userId)
+        favorites(userId); mealSets(userId); foods(userId); profile(userId); user(userId)
+    }
+}

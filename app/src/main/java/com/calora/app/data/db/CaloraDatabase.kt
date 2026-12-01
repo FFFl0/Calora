@@ -41,6 +41,7 @@ abstract class CaloraDatabase : RoomDatabase() {
     abstract fun dayLogs(): DayLogDao
     abstract fun recipes(): RecipeDao
     abstract fun mealSets(): MealSetDao
+    abstract fun wipe(): WipeDao
 
     companion object {
         fun build(context: Context): CaloraDatabase =

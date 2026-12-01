@@ -231,3 +231,14 @@ grant select, insert, update, delete on
 grant select on public.moderators to authenticated;
 grant select on public.community_recipes to anon;
 grant execute on function public.is_moderator() to anon, authenticated;
+
+-- Account deletion from the app (Профиль → Удалить аккаунт). Every table above
+-- references auth.users with on delete cascade, so this removes all the user's rows.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

@@ -175,6 +175,20 @@ class CommunityRepository(
         api.delete(bearer, "community_recipes", mapOf("id" to "eq.$recipeId"))
     }
 
+    /** Before account deletion: removes the user's recipe photos (the rows cascade on the server). */
+    suspend fun deleteMyPhotos(userId: String) = runCatching {
+        withAuth { api, bearer ->
+            mySubmissionsRaw(api, bearer, userId).forEach { r ->
+                r.photoUrl?.substringAfter("/recipe-photos/", "")?.substringBefore('?')?.takeIf { it.isNotBlank() }
+                    ?.let { runCatching { api.deleteObject(bearer, "recipe-photos", it) } }
+            }
+        }
+    }
+
+    private suspend fun mySubmissionsRaw(api: SupabaseApi, bearer: String, userId: String) =
+        api.select(bearer, "community_recipes", mapOf("author_id" to "eq.$userId", "select" to "id,photo_url,title,servings,yield_g,ingredients,created_at,updated_at"))
+            .mapNotNull { runCatching { json.decodeFromJsonElement(CommunityRecipe.serializer(), it) }.getOrNull() }
+
     // ── Likes ────────────────────────────────────────────────────
     /** Ids of community recipes (catalogue ids, "community-…") this user liked. */
     suspend fun myLikes(userId: String): Set<String> = runCatching {

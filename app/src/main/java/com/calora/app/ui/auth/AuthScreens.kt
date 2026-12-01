@@ -62,6 +62,9 @@ class AuthViewModel(private val c: AppContainer) : ViewModel() {
     var loading by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
     var fieldError by mutableStateOf<Pair<String, String>?>(null); private set
+    var acceptPolicy by mutableStateOf(false)
+    var acceptHealth by mutableStateOf(false)
+    var legalDoc by mutableStateOf<com.calora.app.ui.components.LegalDoc?>(null)
     val cloud get() = c.auth.cloudAvailable
 
     fun submit(signUp: Boolean) {
@@ -89,6 +92,7 @@ class AuthViewModel(private val c: AppContainer) : ViewModel() {
         password.isEmpty() -> "password" to "Введите пароль"
         signUp && password.length < 8 -> "password" to "Минимум 8 символов"
         signUp && (password.none { it.isDigit() } || password.none { it.isLetter() }) -> "password" to "Добавьте буквы и цифры"
+        signUp && (!acceptPolicy || !acceptHealth) -> "consent" to "Чтобы продолжить, отметьте оба согласия"
         else -> null
     }
 
@@ -180,7 +184,12 @@ fun SignUpScreen(onBack: () -> Unit, onSwitch: () -> Unit) {
         kicker = "Регистрация", title = "Новый дневник", onBack = onBack,
         lede = "Три поля — и можно записывать первый завтрак. Цели рассчитаем на следующем шаге.",
         bottom = {
-            CaloraButton("Продолжить", { focus.clearFocus(); vm.submit(true) }, Modifier.fillMaxWidth(), loading = vm.loading)
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            CaloraButton("Продолжить", {
+                focus.clearFocus()
+                if (vm.acceptPolicy && vm.acceptHealth) com.calora.app.ui.components.LegalConsent.acceptPending(ctx)
+                vm.submit(true)
+            }, Modifier.fillMaxWidth(), loading = vm.loading)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { TextAction("Уже есть аккаунт? Войти", onClick = onSwitch) }
         },
     ) {
@@ -191,11 +200,46 @@ fun SignUpScreen(onBack: () -> Unit, onSwitch: () -> Unit) {
         LineField(vm.password, { vm.password = it }, "Пароль", password = true, imeAction = ImeAction.Done, error = vm.err("password"), onIme = { focus.clearFocus(); vm.submit(true) })
         Spacer(Modifier.height(8.dp))
         Text("Не меньше 8 символов, буквы и цифры", style = Calora.type.small, color = Calora.colors.inkMute)
+        Spacer(Modifier.height(Space.xl))
+        val consentError = vm.err("consent") != null
+        com.calora.app.ui.components.ConsentCheck(
+            vm.acceptPolicy, { vm.acceptPolicy = it }, "Я прочитал(а) и принимаю Политику конфиденциальности",
+            "ОТКРЫТЬ ПОЛИТИКУ", { vm.legalDoc = com.calora.app.ui.components.LegalDoc.PRIVACY }, error = consentError,
+        )
+        com.calora.app.ui.components.ConsentCheck(
+            vm.acceptHealth, { vm.acceptHealth = it },
+            "Даю согласие на обработку персональных данных, включая сведения о здоровье: рост, вес, питание, активность",
+            "ОТКРЫТЬ СОГЛАСИЕ", { vm.legalDoc = com.calora.app.ui.components.LegalDoc.CONSENT }, error = consentError,
+        )
+        vm.err("consent")?.let { Text(it, style = Calora.type.small, color = Calora.colors.tomato) }
+        vm.legalDoc?.let { d -> com.calora.app.ui.components.LegalSheet(d) { vm.legalDoc = null } }
         vm.error?.let { Spacer(Modifier.height(Space.xl)); ErrorBlock(it) }
         if (!vm.cloud) {
             Spacer(Modifier.height(Space.xl))
             NoteBlock("Облачная синхронизация не настроена в этой сборке — аккаунт будет локальным. Пароль хранится только в виде хэша.")
         }
         Box(Modifier.size(1.dp))
+    }
+}
+
+/** One-time consent for accounts that existed before the policy, or signed in on a new device. */
+@Composable
+fun ConsentScreen(onAccept: () -> Unit) {
+    var policy by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var health by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var doc by androidx.compose.runtime.remember { mutableStateOf<com.calora.app.ui.components.LegalDoc?>(null) }
+    Page(
+        kicker = "Конфиденциальность", title = "Ваши данные", onBack = {},
+        lede = "Calora хранит ваш вес, питание и активность. По закону для этого нужно ваше согласие. Это займёт минуту.",
+        bottom = { CaloraButton("Продолжить", onAccept, Modifier.fillMaxWidth(), enabled = policy && health) },
+    ) {
+        com.calora.app.ui.components.ConsentCheck(policy, { policy = it }, "Я прочитал(а) и принимаю Политику конфиденциальности",
+            "ОТКРЫТЬ ПОЛИТИКУ", { doc = com.calora.app.ui.components.LegalDoc.PRIVACY })
+        com.calora.app.ui.components.ConsentCheck(health, { health = it },
+            "Даю согласие на обработку персональных данных, включая сведения о здоровье: рост, вес, питание, активность",
+            "ОТКРЫТЬ СОГЛАСИЕ", { doc = com.calora.app.ui.components.LegalDoc.CONSENT })
+        Spacer(Modifier.height(Space.l))
+        Text("Не согласны? Удалить аккаунт и все данные можно в Профиле после входа или написав нам — адрес указан в Политике.", style = Calora.type.small, color = Calora.colors.inkMute)
+        doc?.let { d -> com.calora.app.ui.components.LegalSheet(d) { doc = null } }
     }
 }
