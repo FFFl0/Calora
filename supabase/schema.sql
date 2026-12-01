@@ -210,3 +210,16 @@ create policy "recipe photos: upload own" on storage.objects for insert to authe
   with check (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "recipe photos: replace own" on storage.objects for update to authenticated
   using (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Table privileges. Newer Supabase projects don't grant the API roles access to
+-- new tables automatically; RLS above still decides which rows each user sees.
+-- ─────────────────────────────────────────────────────────────────────────────
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.foods, public.diary_entries, public.weights, public.day_logs, public.recipes,
+  public.community_recipes, public.community_likes
+  to authenticated;
+grant select on public.moderators to authenticated;
+grant select on public.community_recipes to anon;
+grant execute on function public.is_moderator() to anon, authenticated;
