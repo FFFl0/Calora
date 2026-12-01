@@ -201,6 +201,29 @@ class CommunityRepository(
             .mapNotNull { runCatching { json.decodeFromJsonElement(CommunityRecipe.serializer(), it) }.getOrNull() }
     }
 
+    /** Published recipes, newest first, for the moderator's "Опубликованные" list. */
+    suspend fun approved(): List<CommunityRecipe> = withAuth { api, bearer ->
+        api.select(bearer, "community_recipes", mapOf("status" to "eq.${CommunityRecipe.STATUS_APPROVED}", "select" to "*", "order" to "updated_at.desc", "limit" to "500"))
+            .mapNotNull { runCatching { json.decodeFromJsonElement(CommunityRecipe.serializer(), it) }.getOrNull() }
+    }
+
+    /** Takes a published recipe down; the author sees [reason] and can fix and resubmit it. */
+    suspend fun unpublish(moderatorId: String, id: String, reason: String) {
+        review(moderatorId, id, approve = false, reason = reason)
+        refreshApproved()
+    }
+
+    /** Removes someone's recipe for good, with its photo. The author's own copy on their phone stays. */
+    suspend fun deleteAsModerator(r: CommunityRecipe) {
+        withAuth { api, bearer ->
+            api.delete(bearer, "community_recipes", mapOf("id" to "eq.${r.id}"))
+            r.photoUrl?.substringAfter("/recipe-photos/", "")?.substringBefore('?')?.takeIf { it.isNotBlank() }?.let { path ->
+                runCatching { api.deleteObject(bearer, "recipe-photos", path) }
+            }
+        }
+        refreshApproved()
+    }
+
     suspend fun review(moderatorId: String, id: String, approve: Boolean, reason: String) = withAuth { api, bearer ->
         val now = System.currentTimeMillis()
         api.update(

@@ -63,6 +63,13 @@ interface SupabaseApi {
         @Header("x-upsert") upsert: String = "true",
     ): JsonObject
 
+    @DELETE("storage/v1/object/{bucket}/{path}")
+    suspend fun deleteObject(
+        @Header("Authorization") bearer: String,
+        @Path("bucket") bucket: String,
+        @Path("path", encoded = true) path: String,
+    ): JsonObject
+
     /** Anonymous read: no Authorization header, so the anon key applies. */
     @GET("rest/v1/{table}")
     suspend fun selectPublic(

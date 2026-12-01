@@ -91,6 +91,7 @@ object CaloraIcons {
     val Check = icon("check") { moveTo(4.5f, 12.5f); lineTo(9.5f, 17.5f); lineTo(19.5f, 6.5f) }
     val ChevronLeft = icon("chevron-left") { moveTo(15f, 5f); lineTo(8f, 12f); lineTo(15f, 19f) }
     val ChevronRight = icon("chevron-right") { moveTo(9f, 5f); lineTo(16f, 12f); lineTo(9f, 19f) }
+    val ChevronUp = icon("chevron-up") { moveTo(5f, 15f); lineTo(12f, 8f); lineTo(19f, 15f) }
     val ChevronDown = icon("chevron-down") { moveTo(5f, 9f); lineTo(12f, 16f); lineTo(19f, 9f) }
     val ArrowRight = icon("arrow-right") { moveTo(4f, 12f); lineTo(20f, 12f); moveTo(14f, 6f); lineTo(20f, 12f); lineTo(14f, 18f) }
     val ArrowUpRight = icon("arrow-up-right") { moveTo(6f, 18f); lineTo(18f, 6f); moveTo(9f, 6f); lineTo(18f, 6f); lineTo(18f, 15f) }

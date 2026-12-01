@@ -263,7 +263,15 @@ data class DraftLine(val key: Long = System.nanoTime(), val food: IngredientDraf
 
 class RecipeEditorViewModel(private val c: AppContainer, private val userId: String, private val id: String?) : ViewModel() {
     var name by mutableStateOf(""); var servings by mutableStateOf("2"); var yieldG by mutableStateOf("")
-    var instructions by mutableStateOf("")
+    /** Cooking steps, one field each; stored as numbered lines in RecipeEntity.instructions. */
+    val steps = mutableStateListOf("")
+    val instructions: String get() = steps.map { it.trim() }.filter { it.isNotEmpty() }
+        .mapIndexed { i, t -> "${i + 1}. $t" }.joinToString("\n")
+
+    fun addStep() { if (steps.size < 40) steps += "" }
+    fun setStep(i: Int, t: String) { if (i in steps.indices) steps[i] = t.replace("\n", " ").take(500) }
+    fun removeStep(i: Int) { if (steps.size > 1) steps.removeAt(i) else steps[0] = "" }
+    fun moveStep(i: Int, by: Int) { val j = i + by; if (i in steps.indices && j in steps.indices) { val t = steps[i]; steps[i] = steps[j]; steps[j] = t } }
     val lines = mutableStateListOf<DraftLine>()
     var error by mutableStateOf<String?>(null); var limit by mutableStateOf(false); var saving by mutableStateOf(false)
     var foodId by mutableStateOf<String?>(null); private set
@@ -272,7 +280,9 @@ class RecipeEditorViewModel(private val c: AppContainer, private val userId: Str
     init {
         if (id != null) viewModelScope.launch {
             c.recipes.load(id)?.let { (r, ing) ->
-                name = r.name; servings = "${r.servings}"; yieldG = Fmt.grams(r.yieldG); instructions = r.instructions; foodId = r.foodId; photoUri = r.photoUri
+                name = r.name; servings = "${r.servings}"; yieldG = Fmt.grams(r.yieldG); foodId = r.foodId; photoUri = r.photoUri
+                val parsed = r.instructions.lines().map { it.trim().replace(Regex("^\\d+[.)]\\s*"), "") }.filter { it.isNotBlank() }
+                steps.clear(); steps.addAll(parsed.ifEmpty { listOf("") })
                 lines += ing.map { DraftLine(food = IngredientDraft(it.foodId, it.name, it.grams, it.kcal100, it.protein100, it.fat100, it.carbs100), grams = Fmt.grams(it.grams)) }
             }
         }
@@ -288,15 +298,17 @@ class RecipeEditorViewModel(private val c: AppContainer, private val userId: Str
     fun setGrams(key: Long, g: String) { val i = lines.indexOfFirst { it.key == key }; if (i >= 0) lines[i] = lines[i].copy(grams = g.filter { it.isDigit() || it == ',' || it == '.' }.take(5)) }
     fun remove(key: Long) { lines.removeAll { it.key == key } }
 
+    private suspend fun persist() = c.recipes.save(
+        userId, id, name, lines.map { it.food.copy(grams = Fmt.parse(it.grams)!!) }, Fmt.parse(yieldG),
+        servings.toIntOrNull() ?: 0, instructions, c.settings.get(userId).premium, photoUri,
+    )
+
     fun save(onDone: (String) -> Unit) {
         if (lines.any { (Fmt.parse(it.grams) ?: 0.0) <= 0 }) { error = "Укажите вес каждого ингредиента"; return }
         saving = true
         viewModelScope.launch {
-            try {
-                val premium = c.settings.get(userId).premium
-                val r = c.recipes.save(userId, id, name, lines.map { it.food.copy(grams = Fmt.parse(it.grams)!!) }, Fmt.parse(yieldG), servings.toIntOrNull() ?: 0, instructions, premium, photoUri)
-                onDone(r.foodId)
-            } catch (e: RecipeLimitReached) { limit = true; error = e.message }
+            try { onDone(persist().foodId) }
+            catch (e: RecipeLimitReached) { limit = true; error = e.message }
             catch (e: Exception) { error = e.message } finally { saving = false }
         }
     }
@@ -320,7 +332,12 @@ class RecipeEditorViewModel(private val c: AppContainer, private val userId: Str
         val rid = id ?: return
         publishing = true; publishError = null
         viewModelScope.launch {
-            try { submission = c.community.submit(userId, rid); onDone() }
+            try {
+                // Publish exactly what is on screen: save first, so unsaved edits aren't lost.
+                if (lines.any { (Fmt.parse(it.grams) ?: 0.0) <= 0 }) throw IllegalArgumentException("Укажите вес каждого ингредиента")
+                persist()
+                submission = c.community.submit(userId, rid); onDone()
+            }
             catch (e: Exception) { publishError = e.message ?: "Не удалось отправить рецепт" }
             finally { publishing = false }
         }
@@ -406,7 +423,21 @@ fun RecipeEditorScreen(nav: NavHostController, id: String?) {
             Text("На 100 г: ${Fmt.kcal(vm.per100.kcal)} ккал · Б ${Fmt.decimal(vm.per100.protein)} · Ж ${Fmt.decimal(vm.per100.fat)} · У ${Fmt.decimal(vm.per100.carbs)}", style = Calora.type.small, color = c.inkSoft, modifier = Modifier.padding(top = 8.dp))
         }
         Spacer(Modifier.height(Space.section))
-        LineField(vm.instructions, { vm.instructions = it.take(2000) }, "Как готовить — необязательно", singleLine = false, placeholder = "Шаги, время, температура")
+        SectionHead("Как готовить · ${vm.steps.count { it.isNotBlank() }}", index = "—", action = "Добавить шаг", onAction = vm::addStep)
+        Text("Каждый шаг — отдельным пунктом: что сделать, сколько минут, при какой температуре. Для своих рецептов шаги необязательны, для публикации — нужны.",
+            style = Calora.type.small, color = c.inkMute, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        vm.steps.forEachIndexed { i, step ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                Text("%02d".format(i + 1), style = Calora.type.labelStrong, color = c.tomato, modifier = Modifier.width(30.dp).padding(top = 14.dp))
+                LineField(step, { vm.setStep(i, it) }, "Шаг ${i + 1}", singleLine = false,
+                    placeholder = if (i == 0) "Например: отварите рис 15 минут" else "Следующее действие", modifier = Modifier.weight(1f))
+                Column {
+                    if (i > 0) CaloraIconButton(CaloraIcons.ChevronUp, "Шаг выше", { vm.moveStep(i, -1) }, size = 32.dp, iconSize = 14.dp, tint = c.inkMute)
+                    CaloraIconButton(CaloraIcons.Close, "Удалить шаг ${i + 1}", { vm.removeStep(i) }, size = 32.dp, iconSize = 14.dp, tint = c.inkMute)
+                }
+            }
+        }
+        TextAction("Добавить шаг", onClick = vm::addStep)
         vm.error?.let {
             Spacer(Modifier.height(Space.l)); ErrorBlock(it)
             if (vm.limit) { Spacer(Modifier.height(8.dp)); CaloraButton("Снять лимит с Premium", { nav.navigate(Routes.PREMIUM) }, Modifier.fillMaxWidth(), tone = ButtonTone.Tomato) }
@@ -429,8 +460,8 @@ private fun PublishBlock(vm: RecipeEditorViewModel, onPublished: () -> Unit) {
     SectionHead("Публикация", index = "03")
     Spacer(Modifier.height(Space.m))
     val (status, note) = when (sub?.status) {
-        null -> "НЕ ОПУБЛИКОВАН" to "Поделитесь рецептом с другими пользователями Calora. Перед публикацией его проверит модератор: название, состав, вес и шаги приготовления. Публикуется сохранённая версия рецепта."
-        com.calora.app.data.repo.CommunityRecipe.STATUS_PENDING -> "НА МОДЕРАЦИИ" to "Рецепт ждёт проверки. Если вы измените и сохраните его, отправьте ещё раз — на проверку уйдёт новая версия."
+        null -> "НЕ ОПУБЛИКОВАН" to "Поделитесь рецептом с другими пользователями Calora. Перед публикацией его проверит модератор: название, состав, вес и шаги приготовления. Кнопка сама сохранит изменения."
+        com.calora.app.data.repo.CommunityRecipe.STATUS_PENDING -> "НА МОДЕРАЦИИ" to "Рецепт ждёт проверки. Если вы его измените, нажмите «Отправить на проверку снова» — изменения сохранятся и уйдут на проверку."
         com.calora.app.data.repo.CommunityRecipe.STATUS_APPROVED -> "ОПУБЛИКОВАН" to "Рецепт виден всем в разделе «Рецепты сообщества». Если отправить изменения, до проверки он будет скрыт."
         else -> "ОТКЛОНЁН" to ("Причина: " + sub.rejectReason.ifBlank { "не указана" } + ". Исправьте рецепт, сохраните и отправьте снова.")
     }

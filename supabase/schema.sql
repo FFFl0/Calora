@@ -210,6 +210,14 @@ create policy "recipe photos: upload own" on storage.objects for insert to authe
   with check (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "recipe photos: replace own" on storage.objects for update to authenticated
   using (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+-- Deleting through the API also needs read access to the rows (the bucket is public anyway).
+drop policy if exists "recipe photos: read" on storage.objects;
+create policy "recipe photos: read" on storage.objects for select
+  using (bucket_id = 'recipe-photos');
+-- Authors delete their own photos; moderators delete any when removing a recipe.
+drop policy if exists "recipe photos: delete own or as moderator" on storage.objects;
+create policy "recipe photos: delete own or as moderator" on storage.objects for delete to authenticated
+  using (bucket_id = 'recipe-photos' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_moderator()));
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Table privileges. Newer Supabase projects don't grant the API roles access to

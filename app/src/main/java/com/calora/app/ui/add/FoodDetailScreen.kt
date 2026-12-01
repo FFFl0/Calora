@@ -99,6 +99,26 @@ class FoodDetailViewModel(
     /** Catalogue categories that are dishes rather than ingredients. */
     fun unitsByName(name: String) = c.foods.unitsByName(name)
 
+    // Moderator tools on a published community recipe.
+    var moderator by mutableStateOf(false); private set
+    var modBusy by mutableStateOf(false); private set
+    fun moderate(unpublishReason: String?, onDone: (String?, String) -> Unit) {
+        val r = recipe?.takeIf { it.community } ?: return
+        val id = r.id.removePrefix("community-")
+        if (unpublishReason != null && unpublishReason.isBlank()) { onDone(null, "Укажите причину — автор её увидит"); return }
+        modBusy = true
+        viewModelScope.launch {
+            try {
+                if (unpublishReason != null) { c.community.unpublish(userId, id, unpublishReason); onDone("Рецепт снят с публикации", "") }
+                else {
+                    val row = c.community.approved().firstOrNull { it.id == id } ?: error("Рецепт уже снят или удалён")
+                    c.community.deleteAsModerator(row); onDone("Рецепт удалён", "")
+                }
+            } catch (e: Exception) { onDone(null, e.message ?: "Не получилось") }
+            finally { modBusy = false }
+        }
+    }
+
     // Likes for community recipes (needs a cloud account).
     var liked by mutableStateOf(false); private set
     var likes by mutableStateOf(0); private set
@@ -138,7 +158,11 @@ class FoodDetailViewModel(
                 }
             }
             targets = c.profiles.get(userId)
-            recipe?.takeIf { it.community }?.let { r -> likes = r.likes; launch { liked = r.id in c.community.myLikes(userId) } }
+            recipe?.takeIf { it.community }?.let { r ->
+                likes = r.likes
+                launch { liked = r.id in c.community.myLikes(userId) }
+                launch { moderator = c.community.isModerator(userId) }
+            }
             loading = false
             val fid = entry?.foodId ?: food?.id
             if (fid != null) c.foods.observeIsFavorite(userId, fid).collect { favorite.value = it }
@@ -356,6 +380,28 @@ fun FoodDetailScreen(nav: NavHostController, foodId: String?, entryId: String?, 
                     }
                 }
             })
+        }
+        if (vm.moderator && vm.recipe?.community == true) {
+            var reason by remember { mutableStateOf("") }
+            var confirmDelete by remember { mutableStateOf(false) }
+            val done: (String?, String) -> Unit = { ok, err ->
+                scope.launch { snackbar.showSnackbar(ok ?: err) }
+                if (ok != null) nav.popBackStack()
+            }
+            Spacer(Modifier.height(Space.section))
+            com.calora.app.ui.components.SectionHead("Модератор", index = "M")
+            Spacer(Modifier.height(Space.m))
+            com.calora.app.ui.components.LineField(reason, { reason = it.take(300) }, "Причина снятия", singleLine = false, placeholder = "Автор увидит её в своём рецепте")
+            Spacer(Modifier.height(Space.m))
+            CaloraButton("Снять с публикации", { vm.moderate(reason, done) }, Modifier.fillMaxWidth(), tone = ButtonTone.Outline, loading = vm.modBusy)
+            if (!confirmDelete) com.calora.app.ui.components.TextAction("Удалить рецепт", color = c.tomato, onClick = { confirmDelete = true })
+            else {
+                Text("Удалить насовсем вместе с фото? Отменить нельзя.", style = Calora.type.small, color = c.tomato, modifier = Modifier.padding(top = 8.dp))
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CaloraButton("Отмена", { confirmDelete = false }, Modifier.weight(1f), tone = ButtonTone.Outline)
+                    CaloraButton("Удалить", { confirmDelete = false; vm.moderate(null, done) }, Modifier.weight(1f), tone = ButtonTone.Tomato, loading = vm.modBusy)
+                }
+            }
         }
         if (f != null && f.source == FoodSource.CUSTOM && f.userId == uid) {
             Spacer(Modifier.height(Space.l))
